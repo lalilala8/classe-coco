@@ -5902,6 +5902,66 @@
           z: function (en, voir) { return '<p class="ch-question">' + esc(w.fr) + "</p>" + (voir ? '<p class="ch-image ch-image--q"><img src="' + chImg("irish", w) + '" alt="' + esc(w.en) + '"></p>' : ""); },
           o: o.map(function (x) { return { fr: x.en, en: x.en }; }), a: o.indexOf(w),
           ex: { fr: "On dit « " + w.en + " » : " + w.ex, en: "We say “" + w.en + "”: " + w.ex } }; }); } } } };
+  /* ==========================================================================================
+     Français › Lexique : Banque de mots (D-148). Données dans js/lexique.js (mots envoyés par l’enseignante) ;
+     filtres combinables : thème (champ lexical) et nature, plus une recherche ; mots rangés par ordre alphabétique ;
+     nature en pastille aux couleurs du code de grammaire de la classe (N rose, Adj vert, V rouge), adverbe et expression en gris
+     ========================================================================================== */
+  var LX_NAT = [["nom", "N", "Noms", "Nouns"], ["adjectif", "Adj", "Adjectifs", "Adjectives"], ["verbe", "V", "Verbes", "Verbs"], ["adverbe", "Adv", "Adverbes", "Adverbs"], ["groupe", "GN", "Groupes nominaux", "Noun phrases"], ["expression", "Exp", "Expressions", "Expressions"]];
+  /* écriture en couleur d’un groupe ou d’une expression : (déterminant) bleu, [nom] rose, {adjectif} vert */
+  function bmCouleurs(s) { return esc(s).replace(/\(([^)]+)\)/g, '<span class="bm-c-det">$1</span>').replace(/\[([^\]]+)\]/g, '<span class="bm-c-nom">$1</span>').replace(/\{([^}]+)\}/g, '<span class="bm-c-adj">$1</span>'); }
+  function bmTexte(s) { return String(s || "").replace(/[()\[\]{}]/g, ""); }
+  function bmForme(w) {
+    if (w.aff) return bmCouleurs(w.aff) + (w.affFem ? ", " + bmCouleurs(w.affFem) : "");
+    return (w.det ? '<span class="bm-c-det">' + esc(w.det) + "</span> " : "") + esc(w.mot) + (w.fem ? ", " + esc(w.fem) : "");
+  }
+  var BM = { theme: "", nature: "", cherche: "", ouverts: {} };
+  function bmSansAccent(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""); }
+  function bmNat(n) { return LX_NAT.filter(function (x) { return x[0] === n; })[0] || ["autre", "?", "", ""]; }
+  function pageBanqueMots() {
+    var L = window.COCO_LEXIQUE || { themes: [], mots: [] }, m = MATIERE.francais, en = langue === "en";
+    var leTheme = function (id) { return L.themes.filter(function (x) { return x.id === id; })[0]; };
+    var nomTheme = function (id) { var t = leTheme(id); return t ? t.nom : id; };
+    var parentDe = function (id) { var t = leTheme(id); return t && t.parent ? t.parent : ""; };
+    var hauts = L.themes.filter(function (t) { return !t.parent; }), haut = BM.theme ? (parentDe(BM.theme) || BM.theme) : "";
+    var enfants = L.themes.filter(function (t) { return haut && t.parent === haut; });
+    var tous = L.mots.slice().sort(function (a, b) { return bmSansAccent(a.mot).localeCompare(bmSansAccent(b.mot), "fr"); });
+    var cherche = bmSansAccent(BM.cherche).trim();
+    var avecDef = tous.filter(function (w) { return w.def; }), nbOuv = avecDef.filter(function (w) { return BM.ouverts[w.mot]; }).length;
+    var defsTout = !avecDef.length ? null : nbOuv === avecDef.length ? true : nbOuv === 0 ? false : null;
+    var trouve = function (w) { return [w.mot, w.fem, bmTexte(w.aff), bmTexte(w.affFem)].some(function (x) { return x && bmSansAccent(x).indexOf(cherche) === 0; }); };
+    var liste = tous.filter(function (w) { return (!BM.theme || (w.themes || []).some(function (t) { return t === BM.theme || parentDe(t) === BM.theme; })) && (!BM.nature || w.nature === BM.nature) && (!cherche || trouve(w)); });
+    /* synonymes et contraires : ceux de la banque deviennent des liens, dans les deux sens */
+    var dansBanque = {}; tous.forEach(function (w) { dansBanque[w.mot] = w; });
+    var rel = function (w, k) { var a = (w[k] || []).slice(); tous.forEach(function (x) { if (x !== w && (x[k] || []).indexOf(w.mot) >= 0 && a.indexOf(x.mot) < 0) a.push(x.mot); });
+      var b = a.filter(function (x) { return dansBanque[x]; }), h = a.filter(function (x) { return !dansBanque[x]; }); return b.concat(h); };
+    var lien = function (x) { return dansBanque[x] ? '<button class="bm-lien" type="button" data-action="bm-voir" data-v="' + esc(x) + '">' + esc(x) + "</button>" : '<span class="bm-autre">' + esc(x) + "</span>"; };
+    var puce = function (act, v, lib, actif, nat) { return '<button class="coco-btn bm-filtre' + (actif ? "" : " coco-btn--secondaire") + '" type="button" data-action="' + act + '" data-v="' + esc(v) + '" aria-pressed="' + actif + '"' + (nat ? ' data-nature="' + nat + '"' : "") + ">" + lib + "</button>"; };
+    var natPresentes = LX_NAT.filter(function (x) { return tous.some(function (w) { return w.nature === x[0]; }); });
+    var filtres = !tous.length ? "" :
+      '<section class="bm-filtres"><div class="bm-ligne"><span class="bm-etiq">' + (en ? "Theme" : "Thème") + '</span><div class="coco-row">' + puce("bm-theme", "", en ? "All" : "Tous", !BM.theme) +
+        hauts.map(function (t) { return puce("bm-theme", t.id, esc(t.nom), haut === t.id); }).join("") + "</div></div>" +
+      (enfants.length ? '<div class="bm-ligne bm-sous"><span class="bm-etiq">' + (en ? "Part" : "Partie") + '</span><div class="coco-row">' + puce("bm-theme", haut, en ? "All" : "Tout", BM.theme === haut) +
+        enfants.map(function (t) { return puce("bm-theme", t.id, esc(t.nom), BM.theme === t.id); }).join("") + "</div></div>" : "") +
+      '<div class="bm-ligne"><span class="bm-etiq">' + (en ? "Word class" : "Nature") + '</span><div class="coco-row">' + puce("bm-nature", "", en ? "All" : "Toutes", !BM.nature) +
+        natPresentes.map(function (x) { return puce("bm-nature", x[0], '<span class="coco-nature">' + x[1] + "</span>" + (en ? x[3] : x[2]), BM.nature === x[0], x[0]); }).join("") + "</div></div>" +
+      '<div class="bm-ligne"><span class="bm-etiq">' + (en ? "Meanings" : "Définitions") + '</span><div class="coco-row">' + puce("bm-defs", "1", (en ? "Show all" : "Tout afficher"), defsTout === true) + puce("bm-defs", "0", (en ? "Hide all" : "Tout masquer"), defsTout === false) + "</div></div>" +
+      '<div class="bm-ligne"><label class="bm-etiq" for="bm-cherche">' + (en ? "Search" : "Chercher") + '</label><input id="bm-cherche" class="bm-cherche" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + (en ? "First letters…" : "Les premières lettres…") + '" value="' + esc(BM.cherche) + '"></div></section>';
+    var lettre = "", corps = liste.map(function (w) { var n = bmNat(w.nature), l = bmSansAccent(w.mot).charAt(0).toUpperCase(), tete = "", ouvert = !!BM.ouverts[w.mot];
+      if (l !== lettre) { tete = '<h3 class="bm-lettre">' + esc(l) + "</h3>"; lettre = l; }
+      return tete + '<article class="bm-mot" data-nature="' + esc(n[0]) + '"><span class="coco-nature">' + n[1] + '</span><div><p class="bm-forme">' + bmForme(w) + "</p>" +
+        (w.def && ouvert ? '<p class="bm-def">' + esc(w.def) + "</p>" : "") +
+        (ouvert ? [["syn", en ? "Synonyms" : "Synonymes"], ["contr", en ? "Opposites" : "Contraires"]].map(function (k) { var r = rel(w, k[0]);
+          return r.length ? '<p class="bm-rel"><b>' + k[1] + " :</b> " + r.map(lien).join(" ") + "</p>" : ""; }).join("") : "") + ((w.themes || []).length ? '<p class="bm-themes">' + w.themes.map(function (t) { return "<span>" + esc(nomTheme(t)) + "</span>"; }).join("") + "</p>" : "") + "</div>" +
+        (w.def ? '<button class="bm-fleche" type="button" data-action="bm-def" data-v="' + esc(w.mot) + '" aria-expanded="' + ouvert + '" aria-label="' + (ouvert ? (en ? "Hide the meaning" : "Masquer la définition") : (en ? "Show the meaning" : "Afficher la définition")) + '">' + (ouvert ? "▲" : "▼") + "</button>" : "") + "</article>"; }).join("");
+    var vide = !tous.length ? '<p class="bm-vide">' + (en ? "The word bank fills up as we read and write. It is empty for now." : "La banque de mots se remplit au fil de nos lectures et de nos rédactions. Elle est vide pour l’instant.") + "</p>"
+      : !liste.length ? '<p class="bm-vide">' + (en ? "No word matches. Change a filter." : "Aucun mot ne correspond. Change un filtre.") + "</p>" : "";
+    return barre("francais") + '<section class="entete ' + m.classe + '"><img src="' + IMG(m.perso) + '" alt=""><div><h1>' + (en ? "Word bank" : "Banque de mots") + "</h1><p>" + (en ? "French · Vocabulary" : "Français · Lexique") + "</p></div></section>" +
+      bulle("leo", en ? "Here are the words we met while reading and writing. Choose a theme or a word class to sort them." : "Voici les mots que nous avons rencontrés en lisant et en écrivant. Choisis un thème ou une nature pour trier les mots.") +
+      filtres + (tous.length ? '<p class="bm-compte" aria-live="polite">' + liste.length + " " + (en ? (liste.length > 1 ? "words" : "word") : (liste.length > 1 ? "mots" : "mot")) + "</p>" : "") +
+      '<section class="bm-liste">' + corps + "</section>" + vide;
+  }
+  document.addEventListener("input", function (e) { if (e.target && e.target.id === "bm-cherche") { BM.cherche = e.target.value; var pos = e.target.selectionStart; rendre(); var c = document.getElementById("bm-cherche"); if (c) { c.focus(); try { c.setSelectionRange(pos, pos); } catch (x) {} } } });
   var ROUTES = {
     accueil: pageAccueil, "seq-verbe": function () { return pageSequence("verbe"); }, "seq-mots": pageSequenceMots, "lecon-mots": pageLeconMots, "fiche-mots": ficheMots,
     "seq-heure": pageSequenceHeure, "seq-digitale": pageSequenceDigitale, "ens-suivi": pageEnsSuivi, "ens-etoiles": function () { return pageEnsEtoiles("calcul"); }, "ens-etoiles-grammaire": function () { return pageEnsEtoiles("grammaire"); }, "ens-corriges": pageEnsCorriges, "ens-etoiles-fiches": function () { return pageEnsFichesEtoiles(false); }, "ens-voix": pageEnsVoix, "ens-etoiles-fiches-tout": function () { return pageEnsFichesEtoiles(true); }, "ens-corriges-grammaire": pageEnsCorrigesGram, "ens-sequences": pageEnsSequences, "ens-formation": pageEnsFormation, "fiche-digitale": ficheDigitale, "seq-diagrammes": pageSequenceDiagrammes, "lecon-diagrammes": pageLeconDiagrammes, "fiche-diagrammes": ficheDiagrammes, "fiche-masses": ficheMasses, "fiche-verbe": ficheVerbe, "fiche-division": ficheDivision, "fiche-monnaie": ficheMonnaie, "lecon-heure": function () { return pageLeconHeure(true); }, "maquette-retiens": function () { return pageLeconHeure(true); }, "fiche-heure": ficheHeure, "exos-heure": function () { return pageExos("heure"); }, "lecon-digitale": pageLeconDigitale, "lecon-division": pageLeconDivision, "lecon-monnaie": pageLeconMonnaie, "lecon-masses": pageLeconMasses, "exos-verbe": function () { return pageExos("verbe"); }, "exos-mots": function () { return pageExos("mots"); },
@@ -5924,6 +5984,7 @@
     ROUTES["feuille-" + id] = function () { return poFeuille(id); };
   });
   ROUTES["seq-irish"] = function () { return pageChanson("irish"); };
+  ROUTES["banque-mots"] = pageBanqueMots;
   /* carte de mot retournée au clavier (Entrée ou espace) */
   document.addEventListener("keydown", function (e) { var c = e.target; if ((e.key === "Enter" || e.key === " ") && c.classList && c.classList.contains("ch-carte")) { e.preventDefault(); c.click(); } });
   Object.keys(QUIZ).forEach(function (seq) { Object.keys(QUIZ[seq].jeux).forEach(function (jeu) { ROUTES["qz-" + seq + "-" + jeu] = function () { return jeuQZ(seq, jeu); }; }); });
@@ -5977,6 +6038,11 @@
     else if (/^qz-/.test(a)) { actionQZ(a, el); if (a === "qz-dire") return; }
     else if (/^or-/.test(a)) actionOrth(a, el);
     else if (a === "ch-carte") CH_VU[el.dataset.v] = !CH_VU[el.dataset.v];
+    else if (a === "bm-theme") BM.theme = el.dataset.v;
+    else if (a === "bm-nature") BM.nature = el.dataset.v;
+    else if (a === "bm-def") BM.ouverts[el.dataset.v] = !BM.ouverts[el.dataset.v];
+    else if (a === "bm-voir") { BM.theme = ""; BM.nature = ""; BM.cherche = el.dataset.v; BM.ouverts[el.dataset.v] = true; window.scrollTo(0, 0); }
+    else if (a === "bm-defs") { BM.ouverts = {}; if (el.dataset.v === "1") (window.COCO_LEXIQUE || { mots: [] }).mots.forEach(function (w) { BM.ouverts[w.mot] = true; }); }
     else if (/^lx-/.test(a)) actionLX(a, el);
     else if (/^so-/.test(a)) { if (actionSo(a, el) === false) return; }
     else if (/^et-/.test(a)) actionEtoiles(a, el);

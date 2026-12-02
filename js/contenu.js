@@ -25,7 +25,7 @@ window.COCO_CONTENU = {
           ["Les correspondances graphèmes-phonèmes"], ["Les accords particuliers"]
         ] },
         { nom: { fr: "Lexique", en: "Vocabulary" }, sequences: [
-          ["Enrichir son lexique"], ["L'ordre alphabétique"], ["Le dictionnaire"]
+          [{ fr: "Banque de mots", en: "Word bank" }, "demo", "#banque-mots"], ["Enrichir son lexique"], ["L'ordre alphabétique"], ["Le dictionnaire"]
         ] }
       ] },
     { id: "maths", classe: "m-maths", perso: "mei", nom: { fr: "Maths", en: "Maths" },

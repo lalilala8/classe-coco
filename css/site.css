@@ -1865,3 +1865,42 @@ span.or-tc-u { color: var(--num-u); } span.or-tc-d { color: var(--num-d); }
 .qz-choix-img img { display: block; width: 180px; height: 110px; object-fit: contain; }
 .ch-question--en { color: var(--anglais, #6a3d9a); }
 @media (max-width: 520px) { .qz-choix-img img { width: 130px; height: 84px; } }
+/* Français › Lexique : Banque de mots (D-148) */
+.bm-filtres { display: grid; gap: 10px; margin: 6px 0 12px; padding: 12px 14px; background: #fff; border: 2px solid var(--trait, #c9d3e0); border-radius: 16px; }
+.bm-ligne { display: grid; grid-template-columns: 104px 1fr; gap: 10px; align-items: center; }
+.bm-etiq { font-weight: 600; color: var(--encre-douce); }
+.bm-filtre { min-height: 44px; padding: 4px 14px; font-size: 17px; gap: 6px; }
+.bm-filtre .coco-nature, .bm-mot .coco-nature { font: 700 14px/1 var(--font-texte); color: #fff; background: var(--g, #6b7486); border-radius: 8px; padding: 5px 7px; }
+[data-nature="nom"] { --g: var(--gram-nom, #c93a80); } [data-nature="adjectif"] { --g: var(--gram-adjectif, #2b8035); } [data-nature="verbe"] { --g: var(--gram-verbe, #d62828); }
+/* adverbe en orange, comme dans les leçons de la classe (D-148) ; expression en gris */
+:root { --gram-adverbe: #c2610c; }
+[data-nature="adverbe"] { --g: var(--gram-adverbe); } [data-nature="expression"] { --g: #6b7486; }
+.bm-cherche { font: 500 20px var(--font-lecture); padding: 8px 12px; border: 2px solid var(--trait, #c9d3e0); border-radius: 12px; width: 100%; max-width: 320px; }
+.bm-compte { color: var(--encre-douce); margin: 4px 0; }
+.bm-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.bm-lettre { grid-column: 1 / -1; margin: 10px 0 0; font: 400 30px/1 var(--font-titre); color: var(--francais, #2456a6); }
+.bm-mot { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; background: #fff; border: 2px solid var(--trait, #c9d3e0); border-left: 6px solid var(--g, #6b7486); border-radius: 12px; }
+.bm-mot p { margin: 0; }
+.bm-forme { font: 600 24px/1.2 var(--font-lecture); }
+.bm-det { font-weight: 400; color: var(--encre-douce); }
+.bm-def { font: 400 18px/1.35 var(--font-lecture); margin-top: 4px !important; }
+.bm-themes { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px !important; }
+.bm-themes span { font-size: 13px; background: var(--papier); border-radius: 99px; padding: 2px 8px; color: var(--encre-douce); }
+.bm-vide { padding: 14px; background: #fff; border-radius: 14px; border: 2px dashed var(--trait, #c9d3e0); }
+@media (max-width: 520px) { .bm-ligne { grid-template-columns: 1fr; gap: 4px; } .bm-filtre { font-size: 15px; padding: 4px 10px; } }
+.bm-sous .bm-filtre { min-height: 40px; font-size: 16px; }
+.bm-mot > div { flex: 1; min-width: 0; }
+.bm-fleche { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--trait, #c9d3e0); background: var(--papier); color: var(--encre); font-size: 15px; cursor: pointer; }
+.bm-fleche[aria-expanded="true"] { border-color: var(--lagon); color: var(--lagon); }
+/* groupes nominaux et couleurs de grammaire dans la banque de mots (D-148) */
+[data-nature="groupe"] { --g: var(--gram-nom, #c93a80); }
+.bm-mot[data-nature="groupe"] .coco-nature, .bm-filtre[data-nature="groupe"] .coco-nature { background: linear-gradient(90deg, var(--gram-nom, #c93a80) 50%, var(--gram-adjectif, #2b8035) 50%); }
+.bm-mot[data-nature="groupe"] { border-left-color: var(--gram-nom, #c93a80); }
+.bm-c-det { color: var(--gram-determinant, #1a72c2); font-weight: 500; }
+.bm-c-nom { color: var(--gram-nom, #c93a80); }
+.bm-c-adj { color: var(--gram-adjectif, #2b8035); }
+.bm-rel { font: 400 17px/1.5 var(--font-lecture); margin-top: 6px !important; }
+.bm-rel b { font-family: var(--font-texte); font-weight: 600; font-size: 15px; color: var(--encre-douce); }
+.bm-lien { font: 600 17px var(--font-lecture); color: var(--lagon-fonce, #0b6b78); background: var(--lagon-clair, #d5f1f4); border: 0; border-radius: 99px; padding: 2px 10px; margin: 2px 2px 2px 0; cursor: pointer; }
+.bm-autre { display: inline-block; margin: 2px 6px 2px 0; }
+.bm-autre:not(:last-child)::after { content: ","; }
