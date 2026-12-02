@@ -100,14 +100,18 @@ window.COCO_CONTENU = {
       ] },
     /* Anglais : les thèmes de l'enseignante, repris du premier site (D-94) ; sans numéro de période, qui change d'une année à l'autre (D-99) ; séquences à venir */
     { id: "anglais", classe: "m-anglais", perso: "tao", nom: { fr: "Anglais", en: "English" },
-      sous: { fr: "Bientôt", en: "Coming soon" }, domaines: [
+      sous: { fr: "Chansons · Poèmes · Culture", en: "Songs · Poems · Culture" }, domaines: [
+        /* chansons, poèmes, culture (organisation choisie par l’enseignante dans sa conversation claude.ai, D-146) */
+        { nom: { fr: "Songs", en: "Songs" }, sequences: [
+          [{ fr: "Irish Eyes · Rose Betts", en: "Irish Eyes · Rose Betts" }, "demo", "irish"]
+        ] },
+        { nom: { fr: "Poems", en: "Poems" }, sequences: [] },
+        { nom: { fr: "Culture", en: "Culture" }, sequences: [] },
         { nom: { fr: "Introduce yourself", en: "Introduce yourself" }, sequences: [] },
         { nom: { fr: "Tastes and hobbies", en: "Tastes and hobbies" }, sequences: [] },
         { nom: { fr: "Family and pets", en: "Family and pets" }, sequences: [] },
         { nom: { fr: "Physical description", en: "Physical description" }, sequences: [] },
-        { nom: { fr: "The house", en: "The house" }, sequences: [] },
-        /* chansons (D-146) */
-        { nom: { fr: "Songs", en: "Songs" }, sequences: [[{ fr: "Irish Eyes (Rose Betts)", en: "Irish Eyes (Rose Betts)" }, "demo", "irish"]] }
+        { nom: { fr: "The house", en: "The house" }, sequences: [] }
       ] },
     /* QLM : programmations périodiques 2026 (D23, échanges de service en DNL, séquences des collègues comprises) ; sous-domaines des programmations (D-96) */
     { id: "qlm", classe: "m-qlm", perso: "wadra", nom: { fr: "Questionner le monde", en: "Discovering the world" },
