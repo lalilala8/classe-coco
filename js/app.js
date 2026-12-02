@@ -2365,7 +2365,7 @@
     if (q.t === "choix") {
       zone += '<div class="coco-row qz-choix">' + q.o.map(function (o, k) {
         var cls = "coco-etiquette hr-choix" + (QZ.rep && k === q.a ? " est-juste" : QZ.rep && k === QZ.choix ? " est-revoir" : "");
-        return '<button class="' + cls + '" type="button" data-action="qz-choix" data-v="' + k + '"' + (QZ.rep ? " disabled" : "") + ">" + esc(typo(qzT(o))) + "</button>"; }).join("") + "</div>";
+        return '<button class="' + cls + (o.img ? " qz-choix-img" : "") + '" type="button" data-action="qz-choix" data-v="' + k + '"' + (QZ.rep ? " disabled" : "") + (o.img ? ' aria-label="' + (en ? "Picture " : "Image ") + "ABC".charAt(k) + '"' : "") + ">" + (o.img ? '<img src="' + o.img + '" alt="">' : esc(typo(qzT(o)))) + "</button>"; }).join("") + "</div>";
     } else if (q.t === "champs") {
       zone += '<p class="qz-champs">' + q.champs.map(function (f) {
         var avant = en && f.avantEn !== undefined ? f.avantEn : (f.avant || "");
@@ -5818,6 +5818,63 @@
       '<article class="so-patrons-imprimer">' + soPatronImprime(cube, "Le cube", consigne) + soPatronImprime(pave, "Le pavé droit", consigne) + "</article>";
   }
 
+  /* ==========================================================================================
+     Anglais · Songs : « Irish Eyes » de Rose Betts (page de vocabulaire de l’enseignante, D-146)
+     13 mots de la chanson illustrés (images fournies par l’enseignante), cartes à retourner, écoute en anglais britannique ;
+     activité « Find the English word » (moteur commun) ; la chanson s’écoute sur YouTube (lien), ni paroles ni enregistrement sur le site
+     ========================================================================================== */
+  var CH = { irish: { titre: "Irish Eyes", auteur: "Rose Betts", video: "https://www.youtube.com/watch?v=EhJD4ekxoxk", perso: "tao", dossier: "img/chansons/irish/",
+    mots: [
+      { en: "eyes", fr: "les yeux", ex: "She has green eyes.", tr: "Elle a les yeux verts." },
+      { en: "stormy skies", fr: "un ciel d’orage", ex: "Look at the stormy skies!", tr: "Regarde ce ciel d’orage !" },
+      { en: "to cry", fr: "pleurer", ex: "The baby starts to cry.", tr: "Le bébé se met à pleurer." },
+      { en: "hair", fr: "les cheveux", ex: "My hair is long and brown.", tr: "Mes cheveux sont longs et bruns." },
+      { en: "bark of an oak", fr: "l’écorce d’un chêne", ex: "The bark of an oak is rough.", tr: "L’écorce d’un chêne est rugueuse." },
+      { en: "bed of a lake", fr: "le fond d’un lac", ex: "Stones lie on the bed of the lake.", tr: "Des pierres sont posées au fond du lac." },
+      { en: "hemlock", fr: "la ciguë", ex: "Hemlock is a poisonous plant.", tr: "La ciguë est une plante toxique.", note: { fr: "Une plante sauvage dangereuse : on ne la touche pas !", en: "A dangerous wild plant: don’t touch it!" } },
+      { en: "thorn in the stem", fr: "l’épine sur la tige", ex: "Careful! There is a thorn in the stem of the rose.", tr: "Attention ! Il y a une épine sur la tige de la rose." },
+      { en: "map", fr: "la carte", ex: "We look at the map of Ireland.", tr: "Nous regardons la carte de l’Irlande." },
+      { en: "foot", fr: "le pied", ex: "I can hop on one foot.", tr: "Je sais sauter à cloche-pied." },
+      { en: "shore", fr: "le rivage", ex: "We walk along the shore.", tr: "Nous marchons le long du rivage." },
+      { en: "step", fr: "le pas", ex: "Take one step forward.", tr: "Fais un pas en avant." },
+      { en: "high", fr: "haut", ex: "The kite flies high in the sky.", tr: "Le cerf-volant vole haut dans le ciel." }] } };
+  var CH_VU = {};
+  function chImg(id, w) { return CH[id].dossier + w.en.replace(/ /g, "-") + ".jpg"; }
+  function chEcoute(texte, lib) { return '<button class="coco-btn coco-btn--secondaire ch-ecoute" type="button" data-action="dire" data-texte="' + esc(texte) + '" data-lg="en">' + esc(lib) + "</button>"; }
+  function chCartes(id, en) {
+    return '<div class="ch-cartes">' + CH[id].mots.map(function (w, k) { var vu = CH_VU[id + k];
+      var face = vu ? '<span class="ch-en">' + esc(w.en) + '</span><span class="ch-fr">' + esc(w.fr) + '</span><p class="ch-ex">' + esc(w.ex) + "<i>" + esc(w.tr) + "</i></p>" + (w.note ? '<p class="ch-note">' + esc(tr(w.note)) + "</p>" : "") +
+          chEcoute(w.ex, en ? "Listen to the sentence" : "Écouter la phrase")
+        : '<span class="ch-image"><img src="' + chImg(id, w) + '" alt="' + esc(w.en) + '" loading="lazy"></span><span class="ch-en">' + esc(w.en) + "</span>" + chEcoute(w.en, en ? "Listen" : "Écouter");
+      return '<div class="ch-carte' + (vu ? " vu coco-anim-pop" : "") + '" data-action="ch-carte" data-v="' + id + k + '" role="button" tabindex="0" aria-pressed="' + !!vu + '">' + face +
+        '<span class="ch-tourne">' + (vu ? (en ? "Tap to turn back" : "Touche pour revenir") : (en ? "Tap to turn over" : "Touche pour retourner")) + "</span></div>"; }).join("") + "</div>";
+  }
+  function pageChanson(id) {
+    var S = CH[id], m = MATIERE.anglais, en = langue === "en";
+    return barre("anglais") + '<section class="entete ' + m.classe + '"><img src="' + IMG(m.perso) + '" alt=""><div><h1>' + esc(S.titre) + "</h1><p>" + (en ? "A song by " : "Une chanson de ") + esc(S.auteur) + "</p></div></section>" +
+      '<p class="objectif ' + m.classe + '">' + t("objectif") + " <b>" + esc(tr(C[id].objectif)) + "</b></p>" +
+      bulle(S.perso, en ? "Before you sing, discover the words of the song. Tap a card to turn it over, and tap <b>Listen</b> to hear the word." : "Avant de chanter, découvre les mots de la chanson. Touche une carte pour la retourner, et touche <b>Écouter</b> pour entendre le mot.") +
+      '<div class="coco-row"><a class="coco-btn" href="' + S.video + '" target="_blank" rel="noopener">' + (en ? "Listen to the song on YouTube" : "Écouter la chanson sur YouTube") + "</a></div>" +
+      '<section class="lecon-bloc m-anglais"><h3><span class="lecon-num">1</span>' + (en ? "The words of the song" : "Les mots de la chanson") + "</h3>" + chCartes(id, en) + "</section>" +
+      '<section class="etapes">' + cartesQZ(id) + "</section>";
+  }
+  C.irish = { matiere: "anglais", titre: { fr: "Irish Eyes", en: "Irish Eyes" }, objectif: { fr: "Je connais les mots de la chanson « Irish Eyes ».", en: "I know the words of the song “Irish Eyes”." } };
+  QUIZ.irish = { matiere: "anglais", jeux: {
+    /* exercice d’écoute : on entend le mot en anglais, l’élève touche la bonne image */
+    ecoute: { perso: "tao", etape: 2, fr: "J’écoute et je trouve l’image", en: "I listen and find the picture", dfr: "J’écoute le mot en anglais, puis je touche la bonne image.", den: "I listen to the English word, then I tap the right picture.",
+      gen: function () { var L = CH.irish.mots; return HE.shuf(L.slice()).slice(0, 10).map(function (w) {
+        var o = HE.shuf([w].concat(HE.shuf(L.filter(function (x) { return x !== w; })).slice(0, 2)));
+        return { t: "choix", c: { fr: "Écoute le mot, puis touche la bonne image.", en: "Listen to the word, then tap the right picture." },
+          z: function (en, voir) { return voir ? '<p class="ch-question ch-question--en">' + esc(w.en) + "</p>" : '<p class="or-ecoute">' + chEcoute(w.en, en ? "Listen to the word" : "Écouter le mot") + "</p>"; },
+          o: o.map(function (x) { return { fr: x.en, en: x.en, img: chImg("irish", x) }; }), a: o.indexOf(w),
+          ex: { fr: "On entend « " + w.en + " » : " + w.fr + ".", en: "We hear “" + w.en + "”: " + w.fr + "." } }; }); } },
+    trouve: { perso: "tao", etape: 2, fr: "Trouve le mot anglais", en: "Find the English word", dfr: "Je lis le mot en français, puis je touche le bon mot en anglais.", den: "I read the French word, then I tap the right English word.",
+      gen: function () { var L = CH.irish.mots; return HE.shuf(L.slice()).slice(0, 10).map(function (w) {
+        var o = HE.shuf([w].concat(HE.shuf(L.filter(function (x) { return x !== w; })).slice(0, 2)));
+        return { t: "choix", c: { fr: "Comment dit-on en anglais ?", en: "How do you say it in English?" },
+          z: function (en, voir) { return '<p class="ch-question">' + esc(w.fr) + "</p>" + (voir ? '<p class="ch-image ch-image--q"><img src="' + chImg("irish", w) + '" alt="' + esc(w.en) + '"></p>' : ""); },
+          o: o.map(function (x) { return { fr: x.en, en: x.en }; }), a: o.indexOf(w),
+          ex: { fr: "On dit « " + w.en + " » : " + w.ex, en: "We say “" + w.en + "”: " + w.ex } }; }); } } } };
   var ROUTES = {
     accueil: pageAccueil, "seq-verbe": function () { return pageSequence("verbe"); }, "seq-mots": pageSequenceMots, "lecon-mots": pageLeconMots, "fiche-mots": ficheMots,
     "seq-heure": pageSequenceHeure, "seq-digitale": pageSequenceDigitale, "ens-suivi": pageEnsSuivi, "ens-etoiles": function () { return pageEnsEtoiles("calcul"); }, "ens-etoiles-grammaire": function () { return pageEnsEtoiles("grammaire"); }, "ens-corriges": pageEnsCorriges, "ens-etoiles-fiches": function () { return pageEnsFichesEtoiles(false); }, "ens-voix": pageEnsVoix, "ens-etoiles-fiches-tout": function () { return pageEnsFichesEtoiles(true); }, "ens-corriges-grammaire": pageEnsCorrigesGram, "ens-sequences": pageEnsSequences, "ens-formation": pageEnsFormation, "fiche-digitale": ficheDigitale, "seq-diagrammes": pageSequenceDiagrammes, "lecon-diagrammes": pageLeconDiagrammes, "fiche-diagrammes": ficheDiagrammes, "fiche-masses": ficheMasses, "fiche-verbe": ficheVerbe, "fiche-division": ficheDivision, "fiche-monnaie": ficheMonnaie, "lecon-heure": function () { return pageLeconHeure(true); }, "maquette-retiens": function () { return pageLeconHeure(true); }, "fiche-heure": ficheHeure, "exos-heure": function () { return pageExos("heure"); }, "lecon-digitale": pageLeconDigitale, "lecon-division": pageLeconDivision, "lecon-monnaie": pageLeconMonnaie, "lecon-masses": pageLeconMasses, "exos-verbe": function () { return pageExos("verbe"); }, "exos-mots": function () { return pageExos("mots"); },
@@ -5839,6 +5896,9 @@
     ROUTES["fiche-" + id] = function () { return poFiche(id); };
     ROUTES["feuille-" + id] = function () { return poFeuille(id); };
   });
+  ROUTES["seq-irish"] = function () { return pageChanson("irish"); };
+  /* carte de mot retournée au clavier (Entrée ou espace) */
+  document.addEventListener("keydown", function (e) { var c = e.target; if ((e.key === "Enter" || e.key === " ") && c.classList && c.classList.contains("ch-carte")) { e.preventDefault(); c.click(); } });
   Object.keys(QUIZ).forEach(function (seq) { Object.keys(QUIZ[seq].jeux).forEach(function (jeu) { ROUTES["qz-" + seq + "-" + jeu] = function () { return jeuQZ(seq, jeu); }; }); });
   ORTH_IDS.forEach(function (id) { ROUTES["seq-" + id] = function () { return pageSequence(id); }; ROUTES["lecon-" + id] = function () { return orLecon(id); }; ROUTES["fiche-" + id] = function () { return orFiche(id); }; ROUTES["exos-" + id] = function () { return pageExos(id); }; });
   function route() { if (UNIQUE) return UNIQUE; var h = (location.hash || "").slice(1); return ROUTES[h] ? h : "accueil"; }
@@ -5889,6 +5949,7 @@
     else if (/^h-/.test(a)) actionHeure(a, el);
     else if (/^qz-/.test(a)) { actionQZ(a, el); if (a === "qz-dire") return; }
     else if (/^or-/.test(a)) actionOrth(a, el);
+    else if (a === "ch-carte") CH_VU[el.dataset.v] = !CH_VU[el.dataset.v];
     else if (/^lx-/.test(a)) actionLX(a, el);
     else if (/^so-/.test(a)) { if (actionSo(a, el) === false) return; }
     else if (/^et-/.test(a)) actionEtoiles(a, el);

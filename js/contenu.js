@@ -105,7 +105,9 @@ window.COCO_CONTENU = {
         { nom: { fr: "Tastes and hobbies", en: "Tastes and hobbies" }, sequences: [] },
         { nom: { fr: "Family and pets", en: "Family and pets" }, sequences: [] },
         { nom: { fr: "Physical description", en: "Physical description" }, sequences: [] },
-        { nom: { fr: "The house", en: "The house" }, sequences: [] }
+        { nom: { fr: "The house", en: "The house" }, sequences: [] },
+        /* chansons (D-146) */
+        { nom: { fr: "Songs", en: "Songs" }, sequences: [[{ fr: "Irish Eyes (Rose Betts)", en: "Irish Eyes (Rose Betts)" }, "demo", "irish"]] }
       ] },
     /* QLM : programmations périodiques 2026 (D23, échanges de service en DNL, séquences des collègues comprises) ; sous-domaines des programmations (D-96) */
     { id: "qlm", classe: "m-qlm", perso: "wadra", nom: { fr: "Questionner le monde", en: "Discovering the world" },
