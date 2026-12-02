@@ -5949,15 +5949,21 @@
     var natPresentes = LX_NAT.filter(function (x) { return tous.some(function (w) { return w.nature === x[0]; }); });
     var filtreAn = mode !== "classe" && annees.length ? '<div class="bm-ligne"><span class="bm-etiq">' + (en ? "Year" : "Année") + '</span><div class="coco-row">' + puce("bm-annee", "", en ? "All" : "Toutes", !BM.annee) +
       annees.map(function (x) { return puce("bm-annee", String(x), String(x), String(BM.annee) === String(x)); }).join("") + "</div></div>" : "";
-    var filtres = !base.length ? "" :
-      '<section class="bm-filtres">' + filtreAn + '<div class="bm-ligne"><span class="bm-etiq">' + (en ? "Theme" : "Thème") + '</span><div class="coco-row">' + puce("bm-theme", "", en ? "All" : "Tous", !BM.theme) +
+    var tri = !base.length ? "" :
+      filtreAn + '<div class="bm-ligne"><span class="bm-etiq">' + (en ? "Theme" : "Thème") + '</span><div class="coco-row">' + puce("bm-theme", "", en ? "All" : "Tous", !BM.theme) +
         hauts.map(function (t) { return puce("bm-theme", t.id, esc(t.nom), haut === t.id); }).join("") + "</div></div>" +
       (enfants.length ? '<div class="bm-ligne bm-sous"><span class="bm-etiq">' + (en ? "Part" : "Partie") + '</span><div class="coco-row">' + puce("bm-theme", haut, en ? "All" : "Tout", BM.theme === haut) +
         enfants.map(function (t) { return puce("bm-theme", t.id, esc(t.nom), BM.theme === t.id); }).join("") + "</div></div>" : "") +
       '<div class="bm-ligne"><span class="bm-etiq">' + (en ? "Word class" : "Nature") + '</span><div class="coco-row">' + puce("bm-nature", "", en ? "All" : "Toutes", !BM.nature) +
         natPresentes.map(function (x) { return puce("bm-nature", x[0], '<span class="coco-nature">' + x[1] + "</span>" + (en ? x[3] : x[2]), BM.nature === x[0], x[0]); }).join("") + "</div></div>" +
-      '<div class="bm-ligne"><span class="bm-etiq">' + (en ? "Meanings" : "Définitions") + '</span><div class="coco-row">' + puce("bm-defs", "1", (en ? "Show all" : "Tout afficher"), defsTout === true) + puce("bm-defs", "0", (en ? "Hide all" : "Tout masquer"), defsTout === false) + "</div></div>" +
-      '<div class="bm-ligne"><label class="bm-etiq" for="bm-cherche">' + (en ? "Search" : "Chercher") + '</label><input id="bm-cherche" class="bm-cherche" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + (en ? "First letters…" : "Les premières lettres…") + '" value="' + esc(BM.cherche) + '"></div></section>';
+      ((BM.vue || "colonnes") !== "fiches" ? "" : '<div class="bm-ligne"><span class="bm-etiq">' + (en ? "Meanings" : "Définitions") + '</span><div class="coco-row">' + puce("bm-defs", "1", (en ? "Show all" : "Tout afficher"), defsTout === true) + puce("bm-defs", "0", (en ? "Hide all" : "Tout masquer"), defsTout === false) + "</div></div>");
+    /* barre compacte toujours visible (présentation, recherche, « Trier ») ; les filtres s’ouvrent à la demande pour laisser la place aux mots */
+    var actifs = [BM.theme, BM.nature, BM.annee].filter(Boolean).length;
+    var filtres = !base.length ? "" : '<section class="bm-filtres bm-barre"><div class="bm-barre-ligne"><div class="coco-row bm-vues">' +
+      [["colonnes", en ? "Columns" : "Colonnes"], ["etiquettes", en ? "Labels" : "Étiquettes"]].map(function (x) { return puce("bm-vue", x[0], x[1], (BM.vue || "colonnes") === x[0]); }).join("") + "</div>" +
+      '<input id="bm-cherche" class="bm-cherche" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="' + (en ? "Search" : "Chercher") + '" placeholder="' + (en ? "Search: first letters…" : "Chercher : premières lettres…") + '" value="' + esc(BM.cherche) + '">' +
+      '<button class="coco-btn bm-filtre' + (BM.trier ? "" : " coco-btn--secondaire") + '" type="button" data-action="bm-trier" aria-expanded="' + !!BM.trier + '">' + (en ? "Sort" : "Trier") + (actifs ? " (" + actifs + ")" : "") + " " + (BM.trier ? "▲" : "▼") + "</button></div>" +
+      (BM.trier ? '<div class="bm-tri">' + tri + "</div>" : "") + "</section>";
     var lettre = "", corps = liste.map(function (w) { var n = bmNat(w.nature), l = bmSansAccent(w.mot).charAt(0).toUpperCase(), tete = "", ouvert = !!BM.ouverts[w.mot];
       if (l !== lettre) { tete = '<h3 class="bm-lettre">' + esc(l) + "</h3>"; lettre = l; }
       return tete + '<article class="bm-mot" data-nature="' + esc(n[0]) + '"><span class="coco-nature">' + n[1] + '</span><div><p class="bm-forme">' + bmForme(w) + "</p>" +
@@ -5965,11 +5971,34 @@
         (ouvert ? [["syn", en ? "Synonyms" : "Synonymes"], ["contr", en ? "Opposites" : "Contraires"]].map(function (k) { var r = rel(w, k[0]);
           return r.length ? '<p class="bm-rel"><b>' + k[1] + " :</b> " + r.map(lien).join(" ") + "</p>" : ""; }).join("") : "") + ((w.themes || []).length || mode !== "classe" ? '<p class="bm-themes">' + (mode !== "classe" ? ansDe(w).filter(function (x) { return mode === "reserve" || x < an; }).map(function (x) { return '<span class="bm-an">' + x + "</span>"; }).join("") : "") + (w.themes || []).map(function (t) { return "<span>" + esc(nomTheme(t)) + "</span>"; }).join("") + "</p>" : "") + "</div>" +
         (w.def ? '<button class="bm-fleche" type="button" data-action="bm-def" data-v="' + esc(w.mot) + '" aria-expanded="' + ouvert + '" aria-label="' + (ouvert ? (en ? "Hide the meaning" : "Masquer la définition") : (en ? "Show the meaning" : "Afficher la définition")) + '">' + (ouvert ? "▲" : "▼") + "</button>" : "") + "</article>"; }).join("");
+    /* présentations où l’on voit beaucoup de mots à la fois (proposition) : colonnes par partie, étiquettes par nature, liste compacte ;
+       toucher un mot ouvre sa fiche (définition, synonymes, contraires) au-dessus de la banque */
+    var vue = BM.vue === "etiquettes" ? "etiquettes" : "colonnes"; /* deux présentations gardées par l’enseignante (D-150) : colonnes à l’ouverture, étiquettes par nature */
+    /* le mot est écrit dans la couleur de sa nature (code de la classe) : adjectif vert, nom rose, verbe rouge, adverbe orange ; groupes et expressions colorés mot par mot */
+    var etiq = function (w) { var n = bmNat(w.nature);
+      return '<button class="bm-chip bm-t-' + esc(n[0]) + (BM.choisi === w.mot ? " est-choisi" : "") + '" type="button" data-action="bm-choisir" data-v="' + esc(w.mot) + '" data-nature="' + esc(n[0]) + '">' + bmForme(w) + "</button>"; };
+    if (vue === "colonnes") {
+      var feuilles = L.themes.filter(function (t) { return !L.themes.some(function (u) { return u.parent === t.id; }); });
+      corps = feuilles.map(function (t) { var ws = liste.filter(function (w) { return (w.themes || []).indexOf(t.id) >= 0; }); if (!ws.length) return "";
+        return '<section class="bm-col"><h3>' + esc(t.nom) + '</h3><div class="bm-chips">' + ws.map(etiq).join("") + "</div></section>"; }).join("");
+      /* les mots sans thème ont aussi leur colonne */
+      var sansTheme = liste.filter(function (w) { return !(w.themes || []).length; });
+      if (sansTheme.length) corps += '<section class="bm-col"><h3>' + (en ? "Other words" : "Autres mots") + '</h3><div class="bm-chips">' + sansTheme.map(etiq).join("") + "</div></section>";
+    } else if (vue === "etiquettes") {
+      corps = LX_NAT.map(function (x) { var ws = liste.filter(function (w) { return w.nature === x[0]; }); if (!ws.length) return "";
+        return '<section class="bm-groupe-nat" data-nature="' + x[0] + '"><h3><span class="coco-nature">' + x[1] + "</span>" + (en ? x[3] : x[2]) + '</h3><div class="bm-chips">' + ws.map(etiq).join("") + "</div></section>"; }).join("");
+    } else if (vue === "liste") {
+      corps = liste.map(function (w) { var n = bmNat(w.nature); return '<button class="bm-ligne-mot bm-t-' + esc(n[0]) + (BM.choisi === w.mot ? " est-choisi" : "") + '" type="button" data-action="bm-choisir" data-v="' + esc(w.mot) + '" data-nature="' + esc(n[0]) + '">' + bmForme(w) + "</button>"; }).join("");
+    }
+    var choisi = vue !== "fiches" && BM.choisi ? liste.filter(function (w) { return w.mot === BM.choisi; })[0] : null;
+    var fiche = choisi ? '<aside class="bm-detail" data-nature="' + esc(bmNat(choisi.nature)[0]) + '"><button class="bm-fermer" type="button" data-action="bm-choisir" data-v="" aria-label="' + (en ? "Close" : "Fermer") + '">✕</button><span class="coco-nature">' + bmNat(choisi.nature)[1] + '</span><p class="bm-forme">' + bmForme(choisi) + "</p>" +
+      (choisi.def ? '<p class="bm-def">' + esc(choisi.def) + "</p>" : "") + [["syn", en ? "Synonyms" : "Synonymes"], ["contr", en ? "Opposites" : "Contraires"]].map(function (k) { var r = rel(choisi, k[0]);
+        return r.length ? '<p class="bm-rel"><b>' + k[1] + " :</b> " + r.map(lien).join(" ") + "</p>" : ""; }).join("") + "</aside>" : "";
     var vide = !base.length ? '<p class="bm-vide">' + (mode === "avant" ? (en ? "No words from previous years yet." : "Il n’y a pas encore de mots des années passées.")
         : en ? "The word bank fills up as we read and write. It is empty for now." : "La banque de mots se remplit au fil de nos lectures et de nos rédactions. Elle est vide pour l’instant.") + "</p>"
       : !liste.length ? '<p class="bm-vide">' + (en ? "No word matches. Change a filter." : "Aucun mot ne correspond. Change un filtre.") + "</p>" : "";
     var reste = filtres + (base.length ? '<p class="bm-compte" aria-live="polite">' + liste.length + " " + (en ? (liste.length > 1 ? "words" : "word") : (liste.length > 1 ? "mots" : "mot")) + "</p>" : "") +
-      '<section class="bm-liste">' + corps + "</section>" + vide;
+      fiche + '<section class="' + (vue === "fiches" ? "bm-liste" : "bm-vue bm-vue-" + vue) + '">' + corps + "</section>" + vide;
     if (mode === "reserve") return ensEntete("Réserve de mots") + '<p class="ens-intro">Tous les mots de toutes les années, avec l’année où chaque classe les a construits. Les élèves ne voient que les mots de ' + an +
       ' (et, s’ils le veulent, « Les mots des CE2 d’avant »). Pour qu’un mot revienne dans la banque de la classe, dites à Claude qu’il a été retrouvé cette année : sa définition, ses synonymes et ses contraires sont gardés.</p>' +
       '<div class="coco-row"><a class="coco-btn coco-btn--secondaire" href="#banque-mots">Banque de la classe (' + an + ")</a></div>" + reste;
@@ -6062,8 +6091,11 @@
     else if (a === "bm-theme") BM.theme = el.dataset.v;
     else if (a === "bm-nature") BM.nature = el.dataset.v;
     else if (a === "bm-annee") BM.annee = el.dataset.v;
+    else if (a === "bm-vue") { BM.vue = el.dataset.v; BM.choisi = ""; }
+    else if (a === "bm-trier") BM.trier = !BM.trier;
+    else if (a === "bm-choisir") { BM.choisi = BM.choisi === el.dataset.v ? "" : el.dataset.v; }
     else if (a === "bm-def") BM.ouverts[el.dataset.v] = !BM.ouverts[el.dataset.v];
-    else if (a === "bm-voir") { BM.theme = ""; BM.nature = ""; BM.cherche = el.dataset.v; BM.ouverts[el.dataset.v] = true; window.scrollTo(0, 0); }
+    else if (a === "bm-voir") { BM.theme = ""; BM.nature = ""; if ((BM.vue || "colonnes") === "fiches") { BM.cherche = el.dataset.v; BM.ouverts[el.dataset.v] = true; } else { BM.cherche = ""; BM.choisi = el.dataset.v; } window.scrollTo(0, 0); }
     else if (a === "bm-defs") { BM.ouverts = {}; if (el.dataset.v === "1") (window.COCO_LEXIQUE || { mots: [] }).mots.forEach(function (w) { BM.ouverts[w.mot] = true; }); }
     else if (/^lx-/.test(a)) actionLX(a, el);
     else if (/^so-/.test(a)) { if (actionSo(a, el) === false) return; }

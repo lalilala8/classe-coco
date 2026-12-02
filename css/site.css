@@ -1906,3 +1906,39 @@ span.or-tc-u { color: var(--num-u); } span.or-tc-d { color: var(--num-d); }
 .bm-autre { display: inline-block; margin: 2px 6px 2px 0; }
 .bm-autre:not(:last-child)::after { content: ","; }
 .bm-an { background: var(--francais, #2456a6) !important; color: #fff !important; font-weight: 600; }
+/* Banque de mots : présentations où l’on voit beaucoup de mots à la fois (proposition) */
+.bm-vue-colonnes { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; align-items: start; }
+.bm-col { background: #fff; border: 2px solid var(--trait, #c9d3e0); border-radius: 14px; overflow: hidden; }
+.bm-col h3 { margin: 0; padding: 8px 12px; background: var(--francais, #2456a6); color: #fff; font: 600 18px/1.2 var(--font-texte); text-align: center; }
+.bm-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; }
+.bm-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px 3px 4px; border: 2px solid var(--g, #6b7486); border-radius: 99px; background: #fff; font: 500 18px/1.25 var(--font-lecture); color: var(--encre); cursor: pointer; text-align: left; }
+.bm-chip .coco-nature, .bm-ligne-mot .coco-nature, .bm-detail .coco-nature { font: 700 11px/1 var(--font-texte); color: #fff; background: var(--g, #6b7486); border-radius: 6px; padding: 4px 5px; flex: none; }
+.bm-chip[data-nature="groupe"] .coco-nature, .bm-ligne-mot[data-nature="groupe"] .coco-nature, .bm-detail[data-nature="groupe"] .coco-nature { background: linear-gradient(90deg, var(--gram-nom, #c93a80) 50%, var(--gram-adjectif, #2b8035) 50%); }
+.bm-chip.est-choisi, .bm-ligne-mot.est-choisi { background: var(--lagon-clair, #d5f1f4); box-shadow: 0 0 0 3px var(--lagon, #0f8e9f); }
+.bm-groupe-nat { margin-bottom: 10px; background: #fff; border: 2px solid var(--trait, #c9d3e0); border-radius: 14px; }
+.bm-groupe-nat h3 { display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 12px 0; font: 600 18px var(--font-texte); }
+.bm-groupe-nat h3 .coco-nature { font: 700 13px/1 var(--font-texte); color: #fff; background: var(--g); border-radius: 7px; padding: 5px 6px; }
+.bm-vue-liste { columns: 4 200px; column-gap: 14px; background: #fff; border: 2px solid var(--trait, #c9d3e0); border-radius: 14px; padding: 10px; }
+.bm-ligne-mot { display: flex; align-items: center; gap: 6px; width: 100%; break-inside: avoid; padding: 3px 4px; border: 0; border-radius: 8px; background: none; font: 500 17px/1.3 var(--font-lecture); color: var(--encre); text-align: left; cursor: pointer; }
+.bm-detail { position: sticky; top: 6px; z-index: 5; margin: 0 0 10px; padding: 12px 44px 12px 14px; background: #fffdf6; border: 2px solid var(--g, #6b7486); border-left-width: 8px; border-radius: 14px; box-shadow: 0 6px 16px rgba(29,39,68,.15); }
+.bm-detail .bm-forme { display: inline; margin-left: 6px; }
+.bm-fermer { position: absolute; top: 8px; right: 8px; width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--trait, #c9d3e0); background: #fff; cursor: pointer; font-size: 15px; }
+@media (max-width: 520px) { .bm-chip { font-size: 16px; } .bm-vue-liste { columns: 2 140px; } .bm-ligne-mot { font-size: 15px; } }
+/* barre compacte et mots colorés selon leur nature (proposition) */
+.bm-barre { gap: 8px; padding: 8px 10px; }
+.bm-barre-ligne { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.bm-barre .bm-cherche { flex: 1 1 200px; max-width: 340px; font-size: 18px; padding: 6px 10px; }
+.bm-vues { gap: 6px; }
+.bm-tri { display: grid; gap: 8px; padding-top: 8px; border-top: 1px dashed var(--trait, #c9d3e0); }
+.bm-ligne { grid-template-columns: 120px 1fr; }
+.bm-chip { border: 1.5px solid var(--trait, #c9d3e0); padding: 3px 10px; }
+.bm-t-adjectif { color: var(--gram-adjectif, #2b8035); } .bm-t-nom { color: var(--gram-nom, #c93a80); } .bm-t-verbe { color: var(--gram-verbe, #d62828); } .bm-t-adverbe { color: var(--gram-adverbe, #c2610c); }
+.bm-t-groupe, .bm-t-expression { color: var(--encre); }
+.bm-detail { position: fixed; left: 50%; bottom: 12px; top: auto; transform: translateX(-50%); width: min(720px, calc(100vw - 24px)); max-height: 45vh; overflow: auto; margin: 0; z-index: 40; }
+.bm-detail .coco-nature { font-size: 12px; padding: 4px 6px; }
+.bm-detail .bm-forme { font-size: 22px; }
+.bm-detail .bm-def { margin: 4px 0 0; }
+@media (max-width: 520px) { .bm-ligne { grid-template-columns: 1fr; } .bm-barre .bm-cherche { max-width: none; } }
+.bm-ligne-mot { display: block; white-space: normal; overflow-wrap: anywhere; min-width: 0; } .bm-vue-liste { overflow: hidden; }
+.bm-chip { max-width: 100%; white-space: normal; overflow-wrap: anywhere; } .bm-detail { padding: 10px 44px 10px 14px; } .bm-detail .bm-rel { margin-top: 2px !important; }
+.bm-chip { display: inline-block; overflow-wrap: break-word; line-height: 1.3; } .bm-chips .bm-chip span { display: inline; }
