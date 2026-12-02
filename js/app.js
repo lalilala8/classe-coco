@@ -77,8 +77,8 @@
       if (!("speechSynthesis" in window)) return;
       speechSynthesis.cancel();
       var u = new SpeechSynthesisUtterance(texte), fr = (lg || langue) !== "en", V = window.COCO_VOIX;
-      u.lang = fr ? "fr-FR" : "en-GB"; u.rate = fr && V ? V.vitesseVoix() : 0.85;
-      if (fr && V) { var v = V.meilleureVoix(); if (v) u.voice = v; }
+      u.lang = fr ? "fr-FR" : "en-GB"; u.rate = V ? (fr ? V.vitesseVoix() : V.vitesseVoixEn()) : (fr ? 0.75 : 0.68);
+      if (V) { var v = fr ? V.meilleureVoix() : V.meilleureVoixEn(); if (v) { u.voice = v; u.lang = v.lang; } }
       speechSynthesis.speak(u);
     } catch (e) {}
   }
@@ -3445,7 +3445,7 @@
     var n = { "ens-suivi": "Étoiles de calcul et de grammaire", "ens-sequences": "26 séquences", "ens-formation": Object.keys(FO.fiches).filter(function (c) { return !FO.fiches[c].vide; }).length + " fiches" };
     return ensEntete("") + '<section class="ens-dossiers">' + ENS_DOSSIERS.map(function (d) {
       return '<a class="ens-dossier" href="#' + d.id + '">' + DOSSIER_SVG + "<b>" + d.t + "</b><small>" + d.d + '</small><span class="ens-compte">' + n[d.id] + "</span></a>";
-    }).join("") + "</section>" + '<p class="ens-reglages"><a class="coco-btn coco-btn--secondaire" href="#ens-voix">' + "Voix de la dictée</a></p>";
+    }).join("") + "</section>" + '<p class="ens-reglages"><a class="coco-btn coco-btn--secondaire" href="#ens-voix">' + "Voix de la dictée et voix anglaise</a></p>";
   }
   /* Espace enseignante › Voix de la dictée (D-132) : réglage pour l’appareil (localStorage « coco-voix ») ; liste des voix françaises
      de l’appareil, écoute d’une phrase d’essai, choix de la vitesse ; « Choix automatique » prend la voix la plus naturelle. */
@@ -3457,14 +3457,34 @@
       return '<li class="voix-ligne' + (choisie ? " voix-choisie" : "") + '"><div><b>' + esc(v.name) + "</b><small>" + esc(v.lang) + (i === 0 ? " · la plus naturelle d’après son nom" : "") + "</small></div>" +
         '<div class="coco-row"><button class="coco-btn coco-btn--secondaire" type="button" data-action="voix-ecouter" data-v="' + esc(v.name) + '">Écouter</button>' +
         '<button class="coco-btn' + (choisie ? "" : " coco-btn--secondaire") + '" type="button" data-action="voix-choisir" data-v="' + esc(v.name) + '" aria-pressed="' + !!choisie + '">' + (choisie ? "Voix choisie" : "Choisir") + "</button></div></li>"; }).join("");
-    return ensEntete("Voix de la dictée") +
+    return ensEntete("Voix de la dictée et voix anglaise") +
       '<div class="voix-page"><p>La voix sert seulement aux jeux d’écoute et aux dictées. Ce réglage vaut <b>pour cet appareil</b> : à refaire sur chaque iPad.</p>' +
-      '<section class="voix-bloc"><h2>Vitesse</h2><div class="coco-row">' + [["normale", "Normale"], ["lente", "Lente"], ["tres-lente", "Très lente"]].map(function (x) {
+      '<section class="voix-bloc"><h2>Vitesse de la voix française</h2><div class="coco-row">' + [["normale", "Normale"], ["lente", "Lente"], ["tres-lente", "Très lente"]].map(function (x) {
         return '<button class="coco-btn' + (vit === x[0] ? "" : " coco-btn--secondaire") + '" type="button" data-action="voix-vitesse" data-v="' + x[0] + '" aria-pressed="' + (vit === x[0]) + '">' + x[1] + "</button>"; }).join("") +
         '<button class="coco-btn coco-btn--secondaire" type="button" data-action="voix-ecouter" data-v="">Écouter la voix choisie</button></div><p class="et-note">Phrase d’essai : « ' + esc(VOIX_ESSAI) + " »</p></section>" +
       '<section class="voix-bloc"><h2>Voix françaises de cet appareil</h2>' + (vs.length ? '<p class="et-note">' + (p.nom ? 'Voix choisie à la main. <button class="ens-lien" type="button" data-action="voix-auto">Revenir au choix automatique</button>' : "Choix automatique : le site prend la voix la plus naturelle (en haut de la liste).") + "</p><ul class=\"voix-liste\">" + lignes + "</ul>"
         : "<p>Aucune voix française n’est proposée par ce navigateur pour l’instant. Rechargez la page ; sinon, ajoutez une voix française dans les réglages de l’appareil.</p>") + "</section>" +
+      voixEnBloc(V, p) +
       '<section class="voix-bloc voix-aide"><h2>Pour une voix plus naturelle sur iPad</h2><ol><li>Ouvrir <b>Réglages › Accessibilité › Contenu énoncé › Voix › Français (France)</b>.</li><li>Télécharger une voix <b>« améliorée »</b> ou <b>« premium »</b> (par exemple Audrey ou Thomas).</li><li>Fermer Safari complètement, le rouvrir, puis revenir sur cette page : la nouvelle voix apparaît dans la liste.</li></ol><p class="et-note">Toutes les voix de l’iPad ne sont pas toujours proposées à Safari : si la voix téléchargée n’apparaît pas, essayer une autre voix « améliorée ».</p></section></div>';
+  }
+  /* voix anglaise (D-147) : anglais britannique, vitesse lente par défaut */
+  var VOIX_ESSAI_EN = "Look at the stormy skies! Take one step forward.";
+  function voixEnBloc(V, p) {
+    if (!V || !V.voixAnglaises) return "";
+    var vs = V.voixAnglaises().slice().sort(function (a, b) { return V.scoreVoixEn(b) - V.scoreVoixEn(a); }), act = V.meilleureVoixEn(), vit = p.vitesseEn || "lente";
+    var gb = vs.some(function (v) { return /^en[-_]GB/i.test(v.lang); });
+    return '<section class="voix-bloc"><h2>Voix anglaise (anglais britannique)</h2><p class="et-note">Pour les mots et les phrases en anglais (chansons). Le site prend une voix britannique (en-GB), la plus naturelle d’abord.</p>' +
+      '<div class="coco-row">' + [["normale", "Normale"], ["lente", "Lente"], ["tres-lente", "Très lente"]].map(function (x) {
+        return '<button class="coco-btn' + (vit === x[0] ? "" : " coco-btn--secondaire") + '" type="button" data-action="voix-vitesse-en" data-v="' + x[0] + '" aria-pressed="' + (vit === x[0]) + '">' + x[1] + "</button>"; }).join("") +
+      '<button class="coco-btn coco-btn--secondaire" type="button" data-action="voix-ecouter-en" data-v="">Écouter la voix choisie</button></div><p class="et-note">Phrase d’essai : « ' + esc(VOIX_ESSAI_EN) + " »</p>" +
+      (vs.length ? (gb ? "" : "<p><b>Aucune voix britannique sur cet appareil</b> : le site prend une autre voix anglaise. Ajoutez une voix « Anglais (Royaume-Uni) » dans les réglages (voir ci-dessous).</p>") +
+        (p.nomEn ? '<p class="et-note">Voix choisie à la main. <button class="ens-lien" type="button" data-action="voix-auto-en">Revenir au choix automatique</button></p>' : "") +
+        '<ul class="voix-liste">' + vs.map(function (v, i) { var ch = act && v.name === act.name;
+          return '<li class="voix-ligne' + (ch ? " voix-choisie" : "") + '"><div><b>' + esc(v.name) + "</b><small>" + esc(v.lang) + (i === 0 ? " · la plus naturelle d’après son nom" : "") + "</small></div>" +
+            '<div class="coco-row"><button class="coco-btn coco-btn--secondaire" type="button" data-action="voix-ecouter-en" data-v="' + esc(v.name) + '">Écouter</button>' +
+            '<button class="coco-btn' + (ch ? "" : " coco-btn--secondaire") + '" type="button" data-action="voix-choisir-en" data-v="' + esc(v.name) + '" aria-pressed="' + !!ch + '">' + (ch ? "Voix choisie" : "Choisir") + "</button></div></li>"; }).join("") + "</ul>"
+        : "<p>Aucune voix anglaise n’est proposée par ce navigateur pour l’instant.</p>") +
+      '<p class="et-note">Sur iPad : <b>Réglages › Accessibilité › Contenu énoncé › Voix › Anglais › Anglais (Royaume-Uni)</b>, puis télécharger une voix « améliorée » ou « premium ».</p></section>';
   }
   /* les voix arrivent parfois après le premier affichage : on redessine la page quand la liste change */
   try { if ("speechSynthesis" in window) speechSynthesis.addEventListener("voiceschanged", function () { if (location.hash === "#ens-voix") rendre(); }); } catch (e) {}
@@ -3473,6 +3493,10 @@
     if (a === "voix-vitesse") { p.vitesse = el.dataset.v; ecrire("voix", p); }
     else if (a === "voix-choisir") { p.nom = el.dataset.v; ecrire("voix", p); }
     else if (a === "voix-auto") { delete p.nom; ecrire("voix", p); }
+    if (a === "voix-vitesse-en") { p.vitesseEn = el.dataset.v; ecrire("voix", p); }
+    else if (a === "voix-choisir-en") { p.nomEn = el.dataset.v; ecrire("voix", p); }
+    else if (a === "voix-auto-en") { delete p.nomEn; ecrire("voix", p); }
+    if (a === "voix-ecouter-en") { var nomE = el.dataset.v, gardeE = p.nomEn; if (nomE) { p.nomEn = nomE; ecrire("voix", p); } V.direEn(VOIX_ESSAI_EN); if (nomE) { if (gardeE) p.nomEn = gardeE; else delete p.nomEn; ecrire("voix", p); } }
     if (a === "voix-ecouter") { var nom = el.dataset.v, garde = p.nom; if (nom) { p.nom = nom; ecrire("voix", p); } V.dire([VOIX_ESSAI]); if (nom) { if (garde) p.nom = garde; else delete p.nom; ecrire("voix", p); } }
   }
   /* Espace enseignante › Séquences d’apprentissage (D-113) : pour chaque séquence, les mêmes 5 boutons dans le même ordre ;
@@ -5823,7 +5847,7 @@
      13 mots de la chanson illustrés (images fournies par l’enseignante), cartes à retourner, écoute en anglais britannique ;
      activité « Find the English word » (moteur commun) ; la chanson s’écoute sur YouTube (lien), ni paroles ni enregistrement sur le site
      ========================================================================================== */
-  var CH = { irish: { titre: "Irish Eyes", auteur: "Rose Betts", video: "https://www.youtube.com/watch?v=EhJD4ekxoxk", perso: "tao", dossier: "img/chansons/irish/",
+  var CH = { irish: { titre: "Irish Eyes", auteur: "Rose Betts", video: "https://www.youtube.com/shorts/5YJ57f3qkis", perso: "tao", dossier: "img/chansons/irish/",
     mots: [
       { en: "eyes", fr: "les yeux", ex: "She has green eyes.", tr: "Elle a les yeux verts." },
       { en: "stormy skies", fr: "un ciel d’orage", ex: "Look at the stormy skies!", tr: "Regarde ce ciel d’orage !" },
@@ -5832,14 +5856,17 @@
       { en: "bark of an oak", fr: "l’écorce d’un chêne", ex: "The bark of an oak is rough.", tr: "L’écorce d’un chêne est rugueuse." },
       { en: "bed of a lake", fr: "le fond d’un lac", ex: "Stones lie on the bed of the lake.", tr: "Des pierres sont posées au fond du lac." },
       { en: "hemlock", fr: "la ciguë", ex: "Hemlock is a poisonous plant.", tr: "La ciguë est une plante toxique.", note: { fr: "Une plante sauvage dangereuse : on ne la touche pas !", en: "A dangerous wild plant: don’t touch it!" } },
-      { en: "thorn in the stem", fr: "l’épine sur la tige", ex: "Careful! There is a thorn in the stem of the rose.", tr: "Attention ! Il y a une épine sur la tige de la rose." },
+      { en: "thorn on the stem", fr: "l’épine sur la tige", ex: "Careful! There is a thorn on the stem of the rose.", tr: "Attention ! Il y a une épine sur la tige de la rose." },
       { en: "map", fr: "la carte", ex: "We look at the map of Ireland.", tr: "Nous regardons la carte de l’Irlande." },
       { en: "foot", fr: "le pied", ex: "I can hop on one foot.", tr: "Je sais sauter à cloche-pied." },
       { en: "shore", fr: "le rivage", ex: "We walk along the shore.", tr: "Nous marchons le long du rivage." },
       { en: "step", fr: "le pas", ex: "Take one step forward.", tr: "Fais un pas en avant." },
-      { en: "high", fr: "haut", ex: "The kite flies high in the sky.", tr: "Le cerf-volant vole haut dans le ciel." }] } };
+      { en: "high", fr: "haut", ex: "The kite flies high in the sky.", tr: "Le cerf-volant vole haut dans le ciel." },
+      { en: "Irish", fr: "irlandais, irlandaise", ex: "This is the Irish flag.", tr: "Voici le drapeau irlandais." },
+      { en: "world", fr: "le monde", ex: "Look at the map of the world.", tr: "Regarde la carte du monde." },
+      { en: "sea", fr: "la mer", ex: "The sea is blue and deep.", tr: "La mer est bleue et profonde." }] } };
   var CH_VU = {};
-  function chImg(id, w) { return CH[id].dossier + w.en.replace(/ /g, "-") + ".jpg"; }
+  function chImg(id, w) { return CH[id].dossier + w.en.toLowerCase().replace(/ /g, "-") + ".jpg"; }
   function chEcoute(texte, lib) { return '<button class="coco-btn coco-btn--secondaire ch-ecoute" type="button" data-action="dire" data-texte="' + esc(texte) + '" data-lg="en">' + esc(lib) + "</button>"; }
   function chCartes(id, en) {
     return '<div class="ch-cartes">' + CH[id].mots.map(function (w, k) { var vu = CH_VU[id + k];
@@ -5953,7 +5980,7 @@
     else if (/^lx-/.test(a)) actionLX(a, el);
     else if (/^so-/.test(a)) { if (actionSo(a, el) === false) return; }
     else if (/^et-/.test(a)) actionEtoiles(a, el);
-    else if (/^voix-/.test(a)) { actionVoix(a, el); if (a === "voix-ecouter") return; }
+    else if (/^voix-/.test(a)) { actionVoix(a, el); if (a === "voix-ecouter" || a === "voix-ecouter-en") return; }
     else if (/^tq-/.test(a)) { actionTq(a, el); if (a === "tq-dire") return; }
     else if (/^t-/.test(a)) actionTbi(a, el);
     else if (/^g-/.test(a)) actionDiag(a, el);

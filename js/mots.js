@@ -218,7 +218,16 @@ function dire(liste){
   try { speechSynthesis.cancel(); const v=meilleureVoix(), r=vitesseVoix();
     liste.forEach(t=>{ const u=new SpeechSynthesisUtterance(t); u.lang="fr-FR"; if(v) u.voice=v; u.rate=r; speechSynthesis.speak(u); }); } catch (e) {}
 }
-if (typeof window !== "undefined") window.COCO_VOIX = { VITESSES, prefVoix, voixFrancaises, scoreVoix, meilleureVoix, vitesseVoix, dire };
+/* Voix anglaise (D-147) : anglais britannique d’abord (en-GB), voix « améliorée », « premium » ou « naturelle » d’abord ;
+   vitesse plus lente que le français par défaut ; voix et vitesse réglables dans l’Espace enseignante › Voix (« voixEn », « vitesseEn »). */
+const VITESSES_EN = { normale: .85, lente: .68, "tres-lente": .55 };
+function voixAnglaises(){ if(!peutParler) return []; try { const t=speechSynthesis.getVoices(), gb=t.filter(v=>/^en[-_]GB/i.test(v.lang)); return gb.length ? gb : t.filter(v=>/^en/i.test(v.lang)); } catch (e) { return []; } }
+function scoreVoixEn(v){ let s=0; if(/^en[-_]GB/i.test(v.lang)) s+=6; if(/premium|enhanced|am[ée]lior|natural|neural/i.test(v.name)) s+=6; if(/google uk english/i.test(v.name)) s+=3; if(/online/i.test(v.name)) s+=2;
+  if(/daniel|kate|serena|arthur|martha|oliver|sonia|ryan|libby|maisie|thomas|stephanie/i.test(v.name)) s+=1; if(/compact|eloquence|grandma|grandpa|rocko|shelley|sandy|flo|reed|eddy/i.test(v.name)) s-=3; return s; }
+function meilleureVoixEn(){ const vs=voixAnglaises(), p=prefVoix(); if(p.nomEn){ const v=vs.find(x=>x.name===p.nomEn); if(v) return v; } return vs.slice().sort((a,b)=>scoreVoixEn(b)-scoreVoixEn(a))[0] || null; }
+function vitesseVoixEn(){ return VITESSES_EN[prefVoix().vitesseEn] || VITESSES_EN.lente; }
+function direEn(t){ if(!peutParler) return; try { speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t), v=meilleureVoixEn(); u.lang=v ? v.lang : "en-GB"; if(v) u.voice=v; u.rate=vitesseVoixEn(); speechSynthesis.speak(u); } catch (e) {} }
+if (typeof window !== "undefined") window.COCO_VOIX = { VITESSES, prefVoix, voixFrancaises, scoreVoix, meilleureVoix, vitesseVoix, dire, VITESSES_EN, voixAnglaises, scoreVoixEn, meilleureVoixEn, vitesseVoixEn, direEn };
 const direMot = p => dire([sayText(p)]);
 const direAvecPhrase = p => { const s=SENT[p]; dire(s?[sayText(p), s, sayText(p)]:[sayText(p)]); };
 
