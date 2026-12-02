@@ -3445,7 +3445,7 @@
     var n = { "ens-suivi": "Étoiles de calcul et de grammaire", "ens-sequences": "26 séquences", "ens-formation": Object.keys(FO.fiches).filter(function (c) { return !FO.fiches[c].vide; }).length + " fiches" };
     return ensEntete("") + '<section class="ens-dossiers">' + ENS_DOSSIERS.map(function (d) {
       return '<a class="ens-dossier" href="#' + d.id + '">' + DOSSIER_SVG + "<b>" + d.t + "</b><small>" + d.d + '</small><span class="ens-compte">' + n[d.id] + "</span></a>";
-    }).join("") + "</section>" + '<p class="ens-reglages"><a class="coco-btn coco-btn--secondaire" href="#ens-voix">' + "Voix de la dictée et voix anglaise</a></p>";
+    }).join("") + "</section>" + '<p class="ens-reglages"><a class="coco-btn coco-btn--secondaire" href="#ens-voix">' + "Voix de la dictée et voix anglaise</a> " + '<a class="coco-btn coco-btn--secondaire" href="#ens-reserve-mots">Réserve de mots</a></p>';
   }
   /* Espace enseignante › Voix de la dictée (D-132) : réglage pour l’appareil (localStorage « coco-voix ») ; liste des voix françaises
      de l’appareil, écoute d’une phrase d’essai, choix de la vitesse ; « Choix automatique » prend la voix la plus naturelle. */
@@ -5918,8 +5918,17 @@
   var BM = { theme: "", nature: "", cherche: "", ouverts: {} };
   function bmSansAccent(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""); }
   function bmNat(n) { return LX_NAT.filter(function (x) { return x[0] === n; })[0] || ["autre", "?", "", ""]; }
-  function pageBanqueMots() {
-    var L = window.COCO_LEXIQUE || { themes: [], mots: [] }, m = MATIERE.francais, en = langue === "en";
+  /* trois vues (D-149) : « classe » = les mots de l’année en cours (élèves) ; « avant » = les mots des CE2 des années passées ;
+     « reserve » = tous les mots de toutes les années (Espace enseignante) ; chaque mot garde ses années (annees) */
+  function pageBanqueMots(mode) {
+    mode = mode || "classe";
+    if (BM.mode !== mode) { BM = { theme: "", nature: "", cherche: "", ouverts: {}, annee: "", mode: mode }; }
+    var L0 = window.COCO_LEXIQUE || { themes: [], mots: [] }, m = MATIERE.francais, en = langue === "en", an = L0.anneeEnCours || new Date().getFullYear();
+    var ansDe = function (w) { return w.annees && w.annees.length ? w.annees : [an]; };
+    var base = L0.mots.filter(function (w) { var a = ansDe(w); return mode === "reserve" ? true : mode === "avant" ? a.some(function (x) { return x < an; }) : a.indexOf(an) >= 0; });
+    var nbAvant = L0.mots.filter(function (w) { return ansDe(w).some(function (x) { return x < an; }); }).length;
+    var annees = []; base.forEach(function (w) { ansDe(w).forEach(function (x) { if ((mode !== "avant" || x < an) && annees.indexOf(x) < 0) annees.push(x); }); }); annees.sort(function (a, b) { return b - a; });
+    var L = { themes: L0.themes, mots: base.filter(function (w) { return !BM.annee || ansDe(w).indexOf(+BM.annee) >= 0; }) };
     var leTheme = function (id) { return L.themes.filter(function (x) { return x.id === id; })[0]; };
     var nomTheme = function (id) { var t = leTheme(id); return t ? t.nom : id; };
     var parentDe = function (id) { var t = leTheme(id); return t && t.parent ? t.parent : ""; };
@@ -5938,8 +5947,10 @@
     var lien = function (x) { return dansBanque[x] ? '<button class="bm-lien" type="button" data-action="bm-voir" data-v="' + esc(x) + '">' + esc(x) + "</button>" : '<span class="bm-autre">' + esc(x) + "</span>"; };
     var puce = function (act, v, lib, actif, nat) { return '<button class="coco-btn bm-filtre' + (actif ? "" : " coco-btn--secondaire") + '" type="button" data-action="' + act + '" data-v="' + esc(v) + '" aria-pressed="' + actif + '"' + (nat ? ' data-nature="' + nat + '"' : "") + ">" + lib + "</button>"; };
     var natPresentes = LX_NAT.filter(function (x) { return tous.some(function (w) { return w.nature === x[0]; }); });
-    var filtres = !tous.length ? "" :
-      '<section class="bm-filtres"><div class="bm-ligne"><span class="bm-etiq">' + (en ? "Theme" : "Thème") + '</span><div class="coco-row">' + puce("bm-theme", "", en ? "All" : "Tous", !BM.theme) +
+    var filtreAn = mode !== "classe" && annees.length ? '<div class="bm-ligne"><span class="bm-etiq">' + (en ? "Year" : "Année") + '</span><div class="coco-row">' + puce("bm-annee", "", en ? "All" : "Toutes", !BM.annee) +
+      annees.map(function (x) { return puce("bm-annee", String(x), String(x), String(BM.annee) === String(x)); }).join("") + "</div></div>" : "";
+    var filtres = !base.length ? "" :
+      '<section class="bm-filtres">' + filtreAn + '<div class="bm-ligne"><span class="bm-etiq">' + (en ? "Theme" : "Thème") + '</span><div class="coco-row">' + puce("bm-theme", "", en ? "All" : "Tous", !BM.theme) +
         hauts.map(function (t) { return puce("bm-theme", t.id, esc(t.nom), haut === t.id); }).join("") + "</div></div>" +
       (enfants.length ? '<div class="bm-ligne bm-sous"><span class="bm-etiq">' + (en ? "Part" : "Partie") + '</span><div class="coco-row">' + puce("bm-theme", haut, en ? "All" : "Tout", BM.theme === haut) +
         enfants.map(function (t) { return puce("bm-theme", t.id, esc(t.nom), BM.theme === t.id); }).join("") + "</div></div>" : "") +
@@ -5952,14 +5963,22 @@
       return tete + '<article class="bm-mot" data-nature="' + esc(n[0]) + '"><span class="coco-nature">' + n[1] + '</span><div><p class="bm-forme">' + bmForme(w) + "</p>" +
         (w.def && ouvert ? '<p class="bm-def">' + esc(w.def) + "</p>" : "") +
         (ouvert ? [["syn", en ? "Synonyms" : "Synonymes"], ["contr", en ? "Opposites" : "Contraires"]].map(function (k) { var r = rel(w, k[0]);
-          return r.length ? '<p class="bm-rel"><b>' + k[1] + " :</b> " + r.map(lien).join(" ") + "</p>" : ""; }).join("") : "") + ((w.themes || []).length ? '<p class="bm-themes">' + w.themes.map(function (t) { return "<span>" + esc(nomTheme(t)) + "</span>"; }).join("") + "</p>" : "") + "</div>" +
+          return r.length ? '<p class="bm-rel"><b>' + k[1] + " :</b> " + r.map(lien).join(" ") + "</p>" : ""; }).join("") : "") + ((w.themes || []).length || mode !== "classe" ? '<p class="bm-themes">' + (mode !== "classe" ? ansDe(w).filter(function (x) { return mode === "reserve" || x < an; }).map(function (x) { return '<span class="bm-an">' + x + "</span>"; }).join("") : "") + (w.themes || []).map(function (t) { return "<span>" + esc(nomTheme(t)) + "</span>"; }).join("") + "</p>" : "") + "</div>" +
         (w.def ? '<button class="bm-fleche" type="button" data-action="bm-def" data-v="' + esc(w.mot) + '" aria-expanded="' + ouvert + '" aria-label="' + (ouvert ? (en ? "Hide the meaning" : "Masquer la définition") : (en ? "Show the meaning" : "Afficher la définition")) + '">' + (ouvert ? "▲" : "▼") + "</button>" : "") + "</article>"; }).join("");
-    var vide = !tous.length ? '<p class="bm-vide">' + (en ? "The word bank fills up as we read and write. It is empty for now." : "La banque de mots se remplit au fil de nos lectures et de nos rédactions. Elle est vide pour l’instant.") + "</p>"
+    var vide = !base.length ? '<p class="bm-vide">' + (mode === "avant" ? (en ? "No words from previous years yet." : "Il n’y a pas encore de mots des années passées.")
+        : en ? "The word bank fills up as we read and write. It is empty for now." : "La banque de mots se remplit au fil de nos lectures et de nos rédactions. Elle est vide pour l’instant.") + "</p>"
       : !liste.length ? '<p class="bm-vide">' + (en ? "No word matches. Change a filter." : "Aucun mot ne correspond. Change un filtre.") + "</p>" : "";
-    return barre("francais") + '<section class="entete ' + m.classe + '"><img src="' + IMG(m.perso) + '" alt=""><div><h1>' + (en ? "Word bank" : "Banque de mots") + "</h1><p>" + (en ? "French · Vocabulary" : "Français · Lexique") + "</p></div></section>" +
-      bulle("leo", en ? "Here are the words we met while reading and writing. Choose a theme or a word class to sort them." : "Voici les mots que nous avons rencontrés en lisant et en écrivant. Choisis un thème ou une nature pour trier les mots.") +
-      filtres + (tous.length ? '<p class="bm-compte" aria-live="polite">' + liste.length + " " + (en ? (liste.length > 1 ? "words" : "word") : (liste.length > 1 ? "mots" : "mot")) + "</p>" : "") +
+    var reste = filtres + (base.length ? '<p class="bm-compte" aria-live="polite">' + liste.length + " " + (en ? (liste.length > 1 ? "words" : "word") : (liste.length > 1 ? "mots" : "mot")) + "</p>" : "") +
       '<section class="bm-liste">' + corps + "</section>" + vide;
+    if (mode === "reserve") return ensEntete("Réserve de mots") + '<p class="ens-intro">Tous les mots de toutes les années, avec l’année où chaque classe les a construits. Les élèves ne voient que les mots de ' + an +
+      ' (et, s’ils le veulent, « Les mots des CE2 d’avant »). Pour qu’un mot revienne dans la banque de la classe, dites à Claude qu’il a été retrouvé cette année : sa définition, ses synonymes et ses contraires sont gardés.</p>' +
+      '<div class="coco-row"><a class="coco-btn coco-btn--secondaire" href="#banque-mots">Banque de la classe (' + an + ")</a></div>" + reste;
+    var avant = mode === "avant";
+    return barre("francais") + '<section class="entete ' + m.classe + '"><img src="' + IMG(m.perso) + '" alt=""><div><h1>' + (avant ? (en ? "Words from earlier Year 3 classes" : "Les mots des CE2 d’avant") : (en ? "Word bank" : "Banque de mots")) + "</h1><p>" + (en ? "French · Vocabulary" : "Français · Lexique") + (avant ? "" : " · " + an) + "</p></div></section>" +
+      bulle("leo", avant ? (en ? "Here are the words found by the Year 3 classes before you. Choose a year, a theme or a word class." : "Voici les mots trouvés par les classes de CE2 avant vous. Choisis une année, un thème ou une nature.")
+        : en ? "Here are the words we met while reading and writing. Choose a theme or a word class to sort them." : "Voici les mots que nous avons rencontrés en lisant et en écrivant. Choisis un thème ou une nature pour trier les mots.") +
+      (avant ? '<div class="coco-row"><a class="coco-btn coco-btn--secondaire" href="#banque-mots">' + (en ? "Our word bank" : "Notre banque de mots") + "</a></div>"
+        : nbAvant ? '<div class="coco-row"><a class="coco-btn coco-btn--secondaire" href="#banque-mots-avant">' + (en ? "Words from earlier Year 3 classes" : "Les mots des CE2 d’avant") + "</a></div>" : "") + reste;
   }
   document.addEventListener("input", function (e) { if (e.target && e.target.id === "bm-cherche") { BM.cherche = e.target.value; var pos = e.target.selectionStart; rendre(); var c = document.getElementById("bm-cherche"); if (c) { c.focus(); try { c.setSelectionRange(pos, pos); } catch (x) {} } } });
   var ROUTES = {
@@ -5984,7 +6003,9 @@
     ROUTES["feuille-" + id] = function () { return poFeuille(id); };
   });
   ROUTES["seq-irish"] = function () { return pageChanson("irish"); };
-  ROUTES["banque-mots"] = pageBanqueMots;
+  ROUTES["banque-mots"] = function () { return pageBanqueMots("classe"); };
+  ROUTES["banque-mots-avant"] = function () { return pageBanqueMots("avant"); };
+  ROUTES["ens-reserve-mots"] = function () { return pageBanqueMots("reserve"); };
   /* carte de mot retournée au clavier (Entrée ou espace) */
   document.addEventListener("keydown", function (e) { var c = e.target; if ((e.key === "Enter" || e.key === " ") && c.classList && c.classList.contains("ch-carte")) { e.preventDefault(); c.click(); } });
   Object.keys(QUIZ).forEach(function (seq) { Object.keys(QUIZ[seq].jeux).forEach(function (jeu) { ROUTES["qz-" + seq + "-" + jeu] = function () { return jeuQZ(seq, jeu); }; }); });
@@ -6040,6 +6061,7 @@
     else if (a === "ch-carte") CH_VU[el.dataset.v] = !CH_VU[el.dataset.v];
     else if (a === "bm-theme") BM.theme = el.dataset.v;
     else if (a === "bm-nature") BM.nature = el.dataset.v;
+    else if (a === "bm-annee") BM.annee = el.dataset.v;
     else if (a === "bm-def") BM.ouverts[el.dataset.v] = !BM.ouverts[el.dataset.v];
     else if (a === "bm-voir") { BM.theme = ""; BM.nature = ""; BM.cherche = el.dataset.v; BM.ouverts[el.dataset.v] = true; window.scrollTo(0, 0); }
     else if (a === "bm-defs") { BM.ouverts = {}; if (el.dataset.v === "1") (window.COCO_LEXIQUE || { mots: [] }).mots.forEach(function (w) { BM.ouverts[w.mot] = true; }); }

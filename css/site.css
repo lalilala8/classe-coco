@@ -1491,7 +1491,8 @@ a.fo-carte:hover { background: var(--lagon-clair); }
 .ex-lettre { display: inline-grid; place-items: center; min-width: 1.5em; height: 1.6em; padding: 0 2px; border: 1.5px solid var(--encre-douce); border-radius: 6px; font-size: .95em; }
 @media print { .ex-lettre { border-color: #555; } .ex-lettres { gap: 6px 18px; } }
 /* Espace enseignante › Voix de la dictée (D-132) */
-.ens-reglages { margin: 18px 0 0; display: flex; justify-content: center; }
+.ens-reglages { margin: 18px 0 0; display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
+.ens-intro { max-width: 900px; margin: 8px 0 12px; }
 .voix-page { display: grid; gap: 16px; max-width: 860px; }
 .voix-page > p { margin: 0; }
 .voix-bloc { background: #fff; border: 2px solid var(--trait, #d5dbe5); border-radius: 16px; padding: 14px 18px; }
@@ -1904,3 +1905,4 @@ span.or-tc-u { color: var(--num-u); } span.or-tc-d { color: var(--num-d); }
 .bm-lien { font: 600 17px var(--font-lecture); color: var(--lagon-fonce, #0b6b78); background: var(--lagon-clair, #d5f1f4); border: 0; border-radius: 99px; padding: 2px 10px; margin: 2px 2px 2px 0; cursor: pointer; }
 .bm-autre { display: inline-block; margin: 2px 6px 2px 0; }
 .bm-autre:not(:last-child)::after { content: ","; }
+.bm-an { background: var(--francais, #2456a6) !important; color: #fff !important; font-weight: 600; }
