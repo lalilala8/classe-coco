@@ -267,7 +267,8 @@ function texteHTML(texte, corr, boutons) {
     var lignes = p.split("\n").map(function (ligne) {
       var h = "", dernier = 0;
       ligne.replace(RE_MOT, function (tok, pos) {
-        h += esc(ligne.slice(dernier, pos)); dernier = pos + tok.length;
+        h += esc(ligne.slice(dernier, pos)) + '<span class="lt-m">'; dernier = pos + tok.length;
+        /* lt-m = un mot du texte (un « l’ » ou un trait d’union ne coupent pas le mot) : sert au compte des mots à l’impression */
         tok.split(/(-)/).forEach(function (part) {
           if (part === "-") { h += "-"; return; }
           var el = ELISION.exec(part);
@@ -277,6 +278,7 @@ function texteHTML(texte, corr, boutons) {
             h += motHTML(reste, norm(pre).replace(/’$/, ""), corr, outils, boutons); prec = norm(reste);
           } else { h += motHTML(part, prec, corr, outils, boutons); prec = norm(part); }
         });
+        h += "</span>";
         return tok;
       });
       return h + esc(ligne.slice(dernier));

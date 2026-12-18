@@ -6019,7 +6019,7 @@
   function adEtat() {
     if (AD) return AD;
     var o = lire("lecture", {}) || {}, LT = window.COCO_LECTURE;
-    var opts = { syl: true, muet: true, outil: true, son: true, air: true, esp: false, taille: "m" };
+    var opts = { syl: true, muet: true, outil: true, son: true, air: true, esp: false, mots: true, taille: "m" };
     Object.keys(o.opts || {}).forEach(function (k) { if (k in opts) opts[k] = o.opts[k]; });
     AD = { texte: typeof o.texte === "string" ? o.texte : AD_EXEMPLE, opts: opts, sons: Array.isArray(o.sons) ? o.sons : LT.SONS.map(function (s) { return s[0]; }),
       corr: o.corr || {}, corriger: false, edit: null, outil: "couper", grand: false };
@@ -6074,9 +6074,10 @@
     var options = adOpt("syl", en ? "Syllables as <b>bridges</b>" : "Syllabes en <b>ponts</b>", '<span class="lt-texte lt-on-s"><span class="lt-s">ca</span><span class="lt-s">gou</span></span>') +
       adOpt("muet", en ? "Silent letters in <b>grey</b>" : "Lettres muettes <b>grisées</b>", '<span class="lt-texte lt-on-m">forê<i>t</i></span>') +
       adOpt("outil", en ? "Key words <b>circled</b>" : "Mots-outils <b>entourés</b>", '<span class="lt-texte lt-on-o"><span class="lt-o">dans</span></span>') +
-      adOpt("son", en ? "Complex sounds in <b>bold</b>" : "Sons complexes <b>en gras</b>", '<span class="lt-texte lt-on-c lt-son-oi lt-son-eau"><b class="lt-g-oi">oi</b>s<b class="lt-g-eau">eau</b></span>') + sons +
-      '<p class="ad-sous">' + (en ? "Layout" : "Mise en page") + '</p><div class="coco-row ad-tailles"><span>' + (en ? "Size" : "Taille") + "</span>" + tailles + "</div>" +
-      adOpt("air", en ? "More space between lines" : "Lignes aérées") + adOpt("esp", en ? "Letters and words spaced out" : "Lettres et mots espacés");
+      adOpt("son", en ? "Complex sounds in <b>bold</b>" : "Sons complexes <b>en gras</b>", '<span class="lt-texte lt-on-c lt-son-oi lt-son-eau"><b class="lt-g-oi">oi</b>s<b class="lt-g-eau">eau</b></span>') +
+      adOpt("air", en ? "More space between lines" : "Lignes aérées") + adOpt("esp", en ? "Letters and words spaced out" : "Lettres et mots espacés") +
+      adOpt("mots", en ? "Word count on the printout" : "Nombre de mots à l’impression") +
+      '<div class="coco-row ad-tailles"><span>' + (en ? "Size" : "Taille") + "</span>" + tailles + "</div>" + sons;
     var legende = [o.syl ? ['<span class="lt-texte lt-on-s"><span class="lt-s">pe</span><span class="lt-s">tit</span></span>', en ? "one syllable = one bridge" : "une syllabe = un pont"] : null,
       o.muet ? ['<span class="lt-texte lt-on-m">ver<i>s</i></span>', en ? "we do not hear it" : "on ne l’entend pas"] : null,
       o.outil ? ['<span class="lt-texte lt-on-o"><span class="lt-o">les</span></span>', en ? "key word" : "mot-outil"] : null,
@@ -6091,9 +6092,9 @@
           '<textarea id="ad-texte" class="ad-champ" spellcheck="false" placeholder="' + (en ? "Paste the text here…" : "Colle le texte ici…") + '">' + esc(AD.texte) + "</textarea>" +
           '<div class="coco-row"><button type="button" class="coco-btn" data-action="ad-adapter">' + (en ? "Adapt the text" : "Adapter le texte") + "</button>" +
           '<button type="button" class="coco-btn coco-btn--secondaire" data-action="ad-vider">' + (en ? "Clear" : "Effacer") + "</button></div></section>" +
-        '<section class="ad-carte"><h2><span class="ad-num">2</span>' + (en ? "I choose the help" : "Je choisis les aides") + '</h2><div class="ad-options">' + options + "</div></section>" +
         retour("astuce", en ? "A word split wrongly?" : "Un mot mal découpé ?", en ? "Tap « Correct a word », then tap the word." : "Touche « Corriger un mot », puis touche le mot.") +
-      "</div>" +
+      '</div><div class="ad-droite">' +
+        '<section class="ad-carte ad-barre"><h2><span class="ad-num">2</span>' + (en ? "I choose the help" : "Je choisis les aides") + '</h2><div class="ad-options">' + options + "</div></section>" +
       '<section class="ad-carte ad-resultat"><div class="ad-tete"><h2><span class="ad-num">3</span>' + (en ? "The adapted text" : "Le texte adapté") + '</h2><div class="coco-row ad-actions">' +
         '<button type="button" class="coco-btn coco-btn--secondaire" data-action="ad-corriger" aria-pressed="' + AD.corriger + '">' + (AD.corriger ? (en ? "Stop correcting" : "Fin des corrections") : (en ? "Correct a word" : "Corriger un mot")) + "</button>" +
         '<button type="button" class="coco-btn coco-btn--secondaire" data-action="imprimer"><svg class="ex-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M7 17H4v-7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v7h-3M7 14h10v7H7z"/></svg>' + (en ? "Print" : "Imprimer") + "</button>" +
@@ -6101,7 +6102,8 @@
         adEditeur(en) +
         '<div class="ad-feuille"><div id="ad-sortie" class="' + adClasses() + (AD.corriger ? " est-correction" : "") + '">' + (AD.texte.trim() ? adSortie() : '<p class="ad-vide">' + (en ? "Paste a text on the left: it appears here." : "Colle un texte : il s’affiche ici, adapté.") + "</p>") + "</div></div>" +
         (legende ? '<ul class="ad-legende" aria-label="' + (en ? "Key" : "Le code") + '">' + legende + "</ul>" : "") +
-      "</section></div></div>";
+        '<div id="ad-impression" class="ad-impression" aria-hidden="true"></div>' +
+      "</section></div></div></div>";
   }
   function actionAD(a, el) {
     adEtat(); var o = AD.opts, v = el.dataset.v, LT = window.COCO_LECTURE;
@@ -6134,6 +6136,34 @@
     adMinuterie = setTimeout(function () { var s = document.getElementById("ad-sortie"); if (s) s.innerHTML = AD.texte.trim() ? adSortie() : ""; adGarder(); }, 350);
   });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && AD && AD.grand && route() === "adapter-texte") { AD.grand = false; rendre(); } });
+  /* Impression avec le nombre de mots (D-152) : au bout de chaque ligne imprimée, le total des mots depuis le début du texte, pour mesurer la fluence.
+     Juste avant l’impression, le texte est mis en page hors de l’écran à la largeur de la feuille (16 cm, taille en points), on repère où tombent
+     les fins de ligne, puis on reconstruit le texte ligne par ligne avec le compte à droite. Les lignes imprimées sont donc exactement celles comptées. */
+  function adImpression() {
+    var boite = document.getElementById("ad-impression"), res = boite && boite.closest(".ad-resultat");
+    if (!boite || !AD) return;
+    boite.innerHTML = ""; res.classList.remove("avec-compte");
+    if (!AD.opts.mots || !AD.texte.trim()) return;
+    var cls = adClasses();
+    boite.innerHTML = '<div class="' + cls + ' ad-mesure">' + window.COCO_LECTURE.texteHTML(AD.texte, AD.corr) + "</div>";
+    var mesure = boite.firstChild, seuil = parseFloat(getComputedStyle(mesure).fontSize) / 2, total = 0, h = "";
+    Array.prototype.forEach.call(mesure.children, function (p) {
+      var lignes = [], cur = null, haut = null;
+      Array.prototype.forEach.call(p.childNodes, function (n) {
+        if (n.nodeName === "BR") { cur = null; return; }
+        var estMot = n.nodeType === 1 && n.classList.contains("lt-m");
+        if (estMot) { var t = n.getBoundingClientRect().top;
+          if (!cur || t - haut > seuil) { cur = { h: "", n: 0 }; lignes.push(cur); } haut = t; cur.n++; }
+        else if (!cur) { cur = { h: "", n: 0 }; lignes.push(cur); }
+        cur.h += n.nodeType === 1 ? n.outerHTML : esc(n.textContent);
+      });
+      h += '<div class="ad-par">' + lignes.map(function (l) { total += l.n;
+        return '<div class="ad-ligne"><span class="ad-ligne-mots">' + l.h + '</span><span class="ad-ligne-n">' + (l.n ? total : "") + "</span></div>"; }).join("") + "</div>";
+    });
+    boite.innerHTML = '<div class="' + cls + '">' + h + "</div>";
+    res.classList.add("avec-compte");
+  }
+  window.addEventListener("beforeprint", function () { if (route() === "adapter-texte") adImpression(); });
   document.addEventListener("fullscreenchange", function () { if (!document.fullscreenElement && AD && AD.grand && route() === "adapter-texte") { AD.grand = false; rendre(); } });
   var ROUTES = {
     accueil: pageAccueil, "seq-verbe": function () { return pageSequence("verbe"); }, "seq-mots": pageSequenceMots, "lecon-mots": pageLeconMots, "fiche-mots": ficheMots,

@@ -1950,6 +1950,8 @@ span.or-tc-u { color: var(--num-u); } span.or-tc-d { color: var(--num-d); }
 .lt-texte p { margin: 0 0 .6em; }
 .lt-texte p:last-child { margin-bottom: 0; }
 .lt-texte i { font-style: normal; }
+/* un mot ne se coupe jamais entre deux syllabes en fin de ligne */
+.lt-m { white-space: nowrap; }
 .lt-texte b { font-weight: inherit; }
 .lt-sz-s { font-size: 24px; } .lt-sz-m { font-size: 30px; } .lt-sz-l { font-size: 38px; }
 .lt-air { line-height: 2.5; }
@@ -1968,9 +1970,16 @@ span.or-tc-u { color: var(--num-u); } span.or-tc-d { color: var(--num-d); }
 .lt-on-o .lt-bouton.lt-o:hover { background: var(--soutien-clair); }
 .est-correction .lt-w { box-shadow: inset 0 -2px 0 var(--soutien); }
 
-.ad-grille { display: flex; flex-wrap: wrap; gap: var(--espace-6); align-items: flex-start; }
-.ad-cote { flex: 1 1 340px; min-width: 0; display: grid; gap: var(--espace-6); }
-.ad-resultat { flex: 999 1 520px; min-width: 0; }
+/* Mise en page « C » validée le 18/12/2026 : texte collé dans une grande colonne à gauche ; à droite, les aides (compactes) au-dessus du texte adapté.
+   Sur ordinateur, la page s’élargit à 1400 px ; sur tablette et téléphone, tout passe sur une colonne. */
+.ad-page { display: grid; gap: var(--espace-8); }
+.site:has(.ad-page) { max-width: 1400px; }
+.ad-grille { display: flex; flex-wrap: wrap; gap: var(--espace-6); align-items: stretch; }
+.ad-cote { flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: var(--espace-6); }
+.ad-cote > .ad-carte { flex: 1; grid-template-rows: auto auto 1fr auto; }
+.ad-cote .ad-champ { height: 100%; min-height: 420px; font-size: 22px; }
+.ad-droite { flex: 999 1 680px; min-width: 0; display: grid; gap: var(--espace-6); align-content: start; }
+.ad-resultat { min-width: 0; }
 .ad-carte { background: var(--carte); border: var(--bord) solid var(--francais); border-radius: var(--arrondi-grand); padding: var(--espace-6); display: grid; gap: var(--espace-4); align-content: start; }
 .ad-carte h2 { margin: 0; display: flex; align-items: center; gap: 10px; font: 400 26px/1.1 var(--font-titre); color: var(--francais); }
 .ad-num { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--lagon); color: var(--sur-couleur); display: inline-grid; place-items: center; font: 700 20px/1 var(--font-texte); }
@@ -1990,7 +1999,14 @@ span.or-tc-u { color: var(--num-u); } span.or-tc-d { color: var(--num-d); }
 .ad-son { min-width: var(--cible-min); min-height: var(--cible-min); padding: 0 12px; font: 400 21px/1 var(--font-lecture); color: var(--encre); background: var(--carte); border: var(--bord) solid var(--trait); border-radius: var(--arrondi-petit); cursor: pointer; }
 .ad-son[aria-pressed="true"] { font-weight: 700; border-color: var(--lagon-fonce); background: var(--lagon-clair); box-shadow: inset 0 0 0 1px var(--lagon-fonce); }
 .ad-son.est-absent { opacity: .55; border-style: dashed; }
-.ad-sous { margin: var(--espace-2) 0 0; font: 600 18px/1 var(--font-texte); color: var(--encre-douce); }
+.ad-barre { padding: 20px 24px; gap: var(--espace-3); }
+.ad-barre .ad-options { display: flex; flex-wrap: wrap; gap: var(--espace-2); align-items: center; }
+.ad-barre .ad-opt { min-height: var(--cible-min); padding: 4px 16px 4px 8px; font-size: 18px; border-radius: var(--arrondi-pilule); }
+.ad-barre .ad-opt b { font-weight: inherit; }
+.ad-barre .ad-case { width: 26px; height: 26px; border-radius: 50%; font-size: 16px; }
+.ad-barre .ad-ex { display: none; }
+.ad-barre .ad-tailles { margin-left: auto; }
+.ad-barre .ad-sons { flex-basis: 100%; margin: var(--espace-2) 0 0; }
 .ad-tailles { gap: var(--espace-2); }
 .ad-tailles > span { font-size: 19px; margin-right: 4px; }
 .ad-taille { min-width: var(--cible); min-height: var(--cible-min); font-family: var(--font-texte); font-weight: 600; color: var(--lagon-fonce); background: var(--carte); border: var(--bord) solid var(--lagon); border-radius: var(--arrondi-pilule); cursor: pointer; }
@@ -2021,15 +2037,32 @@ span.or-tc-u { color: var(--num-u); } span.or-tc-d { color: var(--num-d); }
 .ad-grand-barre { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--espace-3); margin-bottom: var(--espace-6); }
 .ad-grand-texte { max-width: 1200px; margin: 0 auto; }
 .ad-grand-texte.lt-sz-s { font-size: 34px; } .ad-grand-texte.lt-sz-m { font-size: 44px; } .ad-grand-texte.lt-sz-l { font-size: 56px; }
+/* Impression avec le nombre de mots (D-152) : bloc préparé juste avant l’impression, caché à l’écran */
+.ad-impression { position: absolute; left: -10000px; top: 0; width: 18cm; visibility: hidden; pointer-events: none; }
+.ad-impression .lt-texte { font-size: 20pt; }
+.ad-impression .lt-texte.lt-sz-s { font-size: 16pt; } .ad-impression .lt-texte.lt-sz-l { font-size: 24pt; }
+.ad-mesure { width: 16cm; }
+.ad-mesure p { margin: 0 0 .6em; }
+.ad-par { margin: 0 0 .6em; }
+.ad-ligne { display: flex; align-items: baseline; gap: .4cm; }
+.ad-ligne-mots { flex: 1; min-width: 0; white-space: nowrap; }
+.ad-ligne-n { flex: none; width: 1.4cm; text-align: right; font: 600 13pt/1 var(--font-texte); color: #6b7280; }
+@media (max-width: 1115px) {
+  .ad-cote .ad-champ { min-height: 260px; }
+}
 @media (max-width: 560px) {
   .ad-feuille { padding: 18px 16px; }
+  .ad-barre { padding: var(--espace-4); }
+  .ad-barre .ad-tailles { margin-left: 0; }
   .lt-sz-m { font-size: 26px; } .lt-sz-l { font-size: 32px; }
   .ad-ex { display: none; }
   .ad-actions { margin-left: 0; }
 }
 @media print {
-  .ad-page > :not(.ad-grille), .ad-cote, .ad-tete, .ad-edit, .ad-legende { display: none !important; }
-  .ad-grille, .ad-resultat { display: block; }
+  .ad-page > :not(.ad-grille), .ad-cote, .ad-barre, .ad-tete, .ad-edit, .ad-legende { display: none !important; }
+  .ad-grille, .ad-droite, .ad-resultat { display: block; }
+  .ad-resultat.avec-compte .ad-feuille { display: none !important; }
+  .ad-resultat.avec-compte .ad-impression { position: static; visibility: visible; width: 18cm; max-width: 100%; }
   .ad-carte, .ad-feuille { border: 0; padding: 0; background: none; }
   .ad-feuille .lt-texte { font-size: 20pt; }
   .ad-feuille .lt-texte.lt-sz-s { font-size: 16pt; } .ad-feuille .lt-texte.lt-sz-l { font-size: 24pt; }
