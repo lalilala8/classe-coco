@@ -6010,6 +6010,131 @@
         : nbAvant ? '<div class="coco-row"><a class="coco-btn coco-btn--secondaire" href="#banque-mots-avant">' + (en ? "Words from earlier Year 3 classes" : "Les mots des CE2 d’avant") + "</a></div>" : "") + reste;
   }
   document.addEventListener("input", function (e) { if (e.target && e.target.id === "bm-cherche") { BM.cherche = e.target.value; var pos = e.target.selectionStart; rendre(); var c = document.getElementById("bm-cherche"); if (c) { c.focus(); try { c.setSelectionRange(pos, pos); } catch (x) {} } } });
+  /* ---------- Français › Lecture : « Adapter un texte » (D-151) ----------
+     Le texte collé est analysé par js/lecture.js (syllabes orales en ponts, lettres muettes grisées, mots-outils des affiches CP-CE1 entourés,
+     sons complexes en gras, famille par famille). Les aides se montrent ou se cachent par des classes CSS, sans refaire l’analyse.
+     Le texte, les réglages et les corrections restent sur l’appareil (localStorage « coco-lecture ») : rien n’est envoyé. */
+  var AD_EXEMPLE = "Le petit cagou se promène dans la forêt. Il cherche des vers sous les feuilles mortes.\n\nSoudain, il entend un bruit : c’est un oiseau qui chante. Le cagou se cache derrière un grand tamanou.";
+  var AD = null, adMinuterie = 0;
+  function adEtat() {
+    if (AD) return AD;
+    var o = lire("lecture", {}) || {}, LT = window.COCO_LECTURE;
+    var opts = { syl: true, muet: true, outil: true, son: true, air: true, esp: false, taille: "m" };
+    Object.keys(o.opts || {}).forEach(function (k) { if (k in opts) opts[k] = o.opts[k]; });
+    AD = { texte: typeof o.texte === "string" ? o.texte : AD_EXEMPLE, opts: opts, sons: Array.isArray(o.sons) ? o.sons : LT.SONS.map(function (s) { return s[0]; }),
+      corr: o.corr || {}, corriger: false, edit: null, outil: "couper", grand: false };
+    return AD;
+  }
+  function adGarder() { ecrire("lecture", { texte: AD.texte, opts: AD.opts, sons: AD.sons, corr: AD.corr }); }
+  function adClasses() {
+    var o = AD.opts;
+    return ["lt-texte", "lt-sz-" + o.taille, o.syl ? "lt-on-s" : "", o.muet ? "lt-on-m" : "", o.outil ? "lt-on-o" : "", o.son ? "lt-on-c" : "", o.air ? "lt-air" : "", o.esp ? "lt-esp" : ""]
+      .concat(AD.sons.map(function (s) { return "lt-son-" + s; })).filter(Boolean).join(" ");
+  }
+  function adSortie() { return window.COCO_LECTURE.texteHTML(AD.texte, AD.corr, AD.corriger); }
+  function adOpt(k, nom, ex) {
+    var on = !!AD.opts[k];
+    return '<button type="button" class="ad-opt" data-action="ad-opt" data-v="' + k + '" aria-pressed="' + on + '"><span class="ad-case" aria-hidden="true">' + (on ? "✓" : "") + "</span><span>" + nom + "</span>" + (ex ? '<span class="ad-ex">' + ex + "</span>" : "") + "</button>";
+  }
+  function adEditeur(en) {
+    var E = AD.edit, LT = window.COCO_LECTURE; if (!E) return "";
+    var lettres = E.L.map(function (l, i) {
+      return (i && l.s !== E.L[i - 1].s ? '<span class="ad-trait" aria-hidden="true">|</span>' : "") +
+        '<button type="button" class="ad-lettre' + (l.m ? " est-muette" : "") + (l.g ? " est-gras" : "") + '" data-action="ad-lettre" data-i="' + i + '"' + (AD.outil === "couper" && !i ? " disabled" : "") +
+        ' aria-label="' + esc(l.c) + (l.m ? (en ? ", silent" : ", muette") : "") + (l.g ? (en ? ", bold" : ", en gras") : "") + '">' + esc(l.c) + "</button>";
+    }).join("");
+    var outils = [["couper", en ? "Split syllables" : "Couper les syllabes"], ["muette", en ? "Silent letter" : "Lettre muette"], ["gras", en ? "Bold sound" : "Son en gras"]].map(function (x) {
+      return '<button type="button" class="coco-btn bm-filtre' + (AD.outil === x[0] ? "" : " coco-btn--secondaire") + '" data-action="ad-outil" data-v="' + x[0] + '" aria-pressed="' + (AD.outil === x[0]) + '">' + x[1] + "</button>"; }).join("");
+    var aide = AD.outil === "couper" ? (en ? "Tap the letter that starts a new syllable." : "Touche la lettre qui commence une nouvelle syllabe.")
+      : AD.outil === "muette" ? (en ? "Tap a letter we do not hear." : "Touche une lettre qu’on n’entend pas.") : (en ? "Tap the letters of a sound to put in bold." : "Touche les lettres d’un son à mettre en gras.");
+    return '<section class="ad-edit" aria-label="' + (en ? "Correct a word" : "Corriger un mot") + '"><h3>' + (en ? "Correct the word" : "Je corrige le mot") + " « " + esc(E.mot) + " »</h3>" +
+      '<p class="ad-apercu lt-texte lt-on-s lt-on-m lt-on-c lt-sz-l">' + LT.lettresHTML(E.L).replace(/class="lt-g-[a-z]+"/g, 'class="lt-g-x"') + "</p>" +
+      '<div class="coco-row ad-outils">' + outils + '</div><p class="ad-aide">' + aide + '</p><div class="ad-lettres">' + lettres + "</div>" +
+      '<div class="coco-row"><button type="button" class="coco-btn" data-action="ad-enregistrer">' + (en ? "Save" : "Enregistrer") + "</button>" +
+      (AD.corr[E.mot] ? '<button type="button" class="coco-btn coco-btn--secondaire" data-action="ad-auto">' + (en ? "Back to automatic" : "Revenir au découpage automatique") + "</button>" : "") +
+      '<button type="button" class="coco-btn coco-btn--secondaire" data-action="ad-fermer">' + (en ? "Cancel" : "Annuler") + "</button></div>" +
+      '<p class="ad-note">' + (en ? "The correction is kept on this device and used every time this word appears." : "La correction est gardée sur cet appareil et s’applique chaque fois que ce mot revient.") + "</p></section>";
+  }
+  function pageAdapter() {
+    adEtat();
+    var en = langue === "en", m = MATIERE.francais, LT = window.COCO_LECTURE, o = AD.opts;
+    var tailles = [["s", en ? "Small" : "Petit", 16], ["m", en ? "Medium" : "Moyen", 21], ["l", en ? "Large" : "Grand", 27]].map(function (x) {
+      return '<button type="button" class="ad-taille" data-action="ad-taille" data-v="' + x[0] + '" aria-pressed="' + (o.taille === x[0]) + '" aria-label="' + x[1] + '" style="font-size:' + x[2] + 'px">A</button>'; }).join("");
+    if (AD.grand) return '<div class="ad-grand"><div class="ad-grand-barre"><button type="button" class="coco-btn coco-btn--secondaire" data-action="ad-grand">' +
+      '<img src="' + PICTO("retour") + '" alt="">' + (en ? "Back" : "Revenir") + '</button><div class="coco-row">' + tailles + "</div></div>" +
+      '<div class="' + adClasses() + ' ad-grand-texte">' + LT.texteHTML(AD.texte, AD.corr) + "</div></div>";
+    var vus = LT.sonsDuTexte(AD.texte, AD.corr);
+    var sons = o.son ? '<div class="ad-sons" role="group" aria-label="' + (en ? "Sounds in bold" : "Sons en gras") + '"><div class="coco-row ad-sons-tous">' +
+        '<button type="button" class="coco-btn bm-filtre coco-btn--secondaire" data-action="ad-sons" data-v="tous">' + (en ? "All" : "Tous") + "</button>" +
+        '<button type="button" class="coco-btn bm-filtre coco-btn--secondaire" data-action="ad-sons" data-v="aucun">' + (en ? "None" : "Aucun") + "</button>" +
+        '<button type="button" class="coco-btn bm-filtre coco-btn--secondaire" data-action="ad-sons" data-v="texte">' + (en ? "Only those in the text" : "Seulement ceux du texte") + "</button></div>" +
+        '<div class="ad-sons-liste">' + LT.SONS.map(function (s) { var on = AD.sons.indexOf(s[0]) >= 0;
+          return '<button type="button" class="ad-son' + (vus[s[0]] ? "" : " est-absent") + '" data-action="ad-son" data-v="' + s[0] + '" aria-pressed="' + on + '"' + (vus[s[0]] ? "" : ' title="' + (en ? "Not in this text" : "Pas dans ce texte") + '"') + ">" + esc(s[1]) + "</button>"; }).join("") +
+        '</div><p class="ad-note">' + (en ? "Pale: not in this text." : "En pâle : pas dans ce texte.") + "</p></div>" : "";
+    var options = adOpt("syl", en ? "Syllables as <b>bridges</b>" : "Syllabes en <b>ponts</b>", '<span class="lt-texte lt-on-s"><span class="lt-s">ca</span><span class="lt-s">gou</span></span>') +
+      adOpt("muet", en ? "Silent letters in <b>grey</b>" : "Lettres muettes <b>grisées</b>", '<span class="lt-texte lt-on-m">forê<i>t</i></span>') +
+      adOpt("outil", en ? "Key words <b>circled</b>" : "Mots-outils <b>entourés</b>", '<span class="lt-texte lt-on-o"><span class="lt-o">dans</span></span>') +
+      adOpt("son", en ? "Complex sounds in <b>bold</b>" : "Sons complexes <b>en gras</b>", '<span class="lt-texte lt-on-c lt-son-oi lt-son-eau"><b class="lt-g-oi">oi</b>s<b class="lt-g-eau">eau</b></span>') + sons +
+      '<p class="ad-sous">' + (en ? "Layout" : "Mise en page") + '</p><div class="coco-row ad-tailles"><span>' + (en ? "Size" : "Taille") + "</span>" + tailles + "</div>" +
+      adOpt("air", en ? "More space between lines" : "Lignes aérées") + adOpt("esp", en ? "Letters and words spaced out" : "Lettres et mots espacés");
+    var legende = [o.syl ? ['<span class="lt-texte lt-on-s"><span class="lt-s">pe</span><span class="lt-s">tit</span></span>', en ? "one syllable = one bridge" : "une syllabe = un pont"] : null,
+      o.muet ? ['<span class="lt-texte lt-on-m">ver<i>s</i></span>', en ? "we do not hear it" : "on ne l’entend pas"] : null,
+      o.outil ? ['<span class="lt-texte lt-on-o"><span class="lt-o">les</span></span>', en ? "key word" : "mot-outil"] : null,
+      o.son ? ['<span class="lt-texte lt-on-c lt-son-ch"><b class="lt-g-ch">ch</b></span>', en ? "several letters, one sound" : "plusieurs lettres, un son"] : null].filter(Boolean)
+      .map(function (x) { return "<li>" + x[0] + "<span>" + x[1] + "</span></li>"; }).join("");
+    return '<div class="ad-page">' + barre("francais") +
+      '<section class="entete ' + m.classe + '"><img src="' + IMG(m.perso) + '" alt=""><div><h1>' + (en ? "Adapting a text" : "Adapter un texte") + "</h1><p>" + (en ? "French · Reading" : "Français · Lecture") + "</p></div></section>" +
+      bulle("leo", en ? "Paste a text, then choose the help you need to read it." : "Colle un texte, puis choisis les aides pour mieux le lire.") +
+      '<div class="ad-grille"><div class="ad-cote">' +
+        '<section class="ad-carte"><h2><span class="ad-num">1</span>' + (en ? "I paste my text" : "Je colle mon texte") + "</h2>" +
+          '<label class="ad-etiq" for="ad-texte">' + (en ? "Text (copied from a book, a PDF, a document…). It stays in French." : "Texte (copié d’un manuel, d’un PDF, d’un document…)") + "</label>" +
+          '<textarea id="ad-texte" class="ad-champ" spellcheck="false" placeholder="' + (en ? "Paste the text here…" : "Colle le texte ici…") + '">' + esc(AD.texte) + "</textarea>" +
+          '<div class="coco-row"><button type="button" class="coco-btn" data-action="ad-adapter">' + (en ? "Adapt the text" : "Adapter le texte") + "</button>" +
+          '<button type="button" class="coco-btn coco-btn--secondaire" data-action="ad-vider">' + (en ? "Clear" : "Effacer") + "</button></div></section>" +
+        '<section class="ad-carte"><h2><span class="ad-num">2</span>' + (en ? "I choose the help" : "Je choisis les aides") + '</h2><div class="ad-options">' + options + "</div></section>" +
+        retour("astuce", en ? "A word split wrongly?" : "Un mot mal découpé ?", en ? "Tap « Correct a word », then tap the word." : "Touche « Corriger un mot », puis touche le mot.") +
+      "</div>" +
+      '<section class="ad-carte ad-resultat"><div class="ad-tete"><h2><span class="ad-num">3</span>' + (en ? "The adapted text" : "Le texte adapté") + '</h2><div class="coco-row ad-actions">' +
+        '<button type="button" class="coco-btn coco-btn--secondaire" data-action="ad-corriger" aria-pressed="' + AD.corriger + '">' + (AD.corriger ? (en ? "Stop correcting" : "Fin des corrections") : (en ? "Correct a word" : "Corriger un mot")) + "</button>" +
+        '<button type="button" class="coco-btn coco-btn--secondaire" data-action="imprimer"><svg class="ex-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M7 17H4v-7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v7h-3M7 14h10v7H7z"/></svg>' + (en ? "Print" : "Imprimer") + "</button>" +
+        '<button type="button" class="coco-btn coco-btn--secondaire" data-action="ad-grand">' + (en ? "Show full screen" : "Afficher en grand") + "</button></div></div>" +
+        adEditeur(en) +
+        '<div class="ad-feuille"><div id="ad-sortie" class="' + adClasses() + (AD.corriger ? " est-correction" : "") + '">' + (AD.texte.trim() ? adSortie() : '<p class="ad-vide">' + (en ? "Paste a text on the left: it appears here." : "Colle un texte : il s’affiche ici, adapté.") + "</p>") + "</div></div>" +
+        (legende ? '<ul class="ad-legende" aria-label="' + (en ? "Key" : "Le code") + '">' + legende + "</ul>" : "") +
+      "</section></div></div>";
+  }
+  function actionAD(a, el) {
+    adEtat(); var o = AD.opts, v = el.dataset.v, LT = window.COCO_LECTURE;
+    if (a === "ad-opt") { o[v] = !o[v]; adGarder(); }
+    else if (a === "ad-taille") { o.taille = v; adGarder(); }
+    else if (a === "ad-son") { var i = AD.sons.indexOf(v); if (i >= 0) AD.sons.splice(i, 1); else AD.sons.push(v); adGarder(); }
+    else if (a === "ad-sons") { var vus = LT.sonsDuTexte(AD.texte, AD.corr); AD.sons = LT.SONS.map(function (s) { return s[0]; }).filter(function (s) { return v === "tous" || (v === "texte" && vus[s]); }); adGarder(); }
+    else if (a === "ad-adapter") { var c = document.getElementById("ad-texte"); if (c) AD.texte = c.value; AD.edit = null; adGarder(); }
+    else if (a === "ad-vider") { AD.texte = ""; AD.edit = null; adGarder(); }
+    else if (a === "ad-corriger") { AD.corriger = !AD.corriger; if (!AD.corriger) AD.edit = null; }
+    else if (a === "ad-mot") { var mot = v, L = LT.analyserMot(mot, "", AD.corr);
+      AD.edit = { mot: mot, L: L.map(function (l) { return { c: l.c, s: l.s, m: l.m, g: l.g }; }) }; AD.outil = "couper";
+      setTimeout(function () { var e = document.querySelector(".ad-edit"); if (e) { e.scrollIntoView({ block: "nearest" }); var b = e.querySelector(".ad-outils button"); if (b) b.focus(); } }, 0); }
+    else if (a === "ad-outil") AD.outil = v;
+    else if (a === "ad-lettre" && AD.edit) { var k = +el.dataset.i, Ls = AD.edit.L, l = Ls[k];
+      if (AD.outil === "couper" && k > 0) { var d = Ls[k].s !== Ls[k - 1].s ? -1 : 1; for (var j = k; j < Ls.length; j++) Ls[j].s += d; }
+      else if (AD.outil === "muette") { l.m = !l.m; if (l.m) l.g = ""; }
+      else if (AD.outil === "gras") { l.g = l.g ? "" : (k > 0 && Ls[k - 1].g && !Ls[k - 1].m ? Ls[k - 1].g : "x"); if (l.g) l.m = false; } }
+    else if (a === "ad-enregistrer" && AD.edit) { AD.corr[AD.edit.mot] = LT.versMotif(AD.edit.L); AD.edit = null; adGarder(); }
+    else if (a === "ad-auto" && AD.edit) { delete AD.corr[AD.edit.mot]; AD.edit = null; adGarder(); }
+    else if (a === "ad-fermer") AD.edit = null;
+    else if (a === "ad-grand") { AD.grand = !AD.grand; AD.edit = null;
+      try { if (AD.grand && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () {}); else if (!AD.grand && document.fullscreenElement) document.exitFullscreen(); } catch (x) {}
+      window.scrollTo(0, 0); }
+  }
+  /* le texte s’adapte pendant qu’on écrit (sans refaire la page, pour garder le curseur) */
+  document.addEventListener("input", function (e) {
+    if (!e.target || e.target.id !== "ad-texte" || !AD) return;
+    AD.texte = e.target.value; clearTimeout(adMinuterie);
+    adMinuterie = setTimeout(function () { var s = document.getElementById("ad-sortie"); if (s) s.innerHTML = AD.texte.trim() ? adSortie() : ""; adGarder(); }, 350);
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && AD && AD.grand && route() === "adapter-texte") { AD.grand = false; rendre(); } });
+  document.addEventListener("fullscreenchange", function () { if (!document.fullscreenElement && AD && AD.grand && route() === "adapter-texte") { AD.grand = false; rendre(); } });
   var ROUTES = {
     accueil: pageAccueil, "seq-verbe": function () { return pageSequence("verbe"); }, "seq-mots": pageSequenceMots, "lecon-mots": pageLeconMots, "fiche-mots": ficheMots,
     "seq-heure": pageSequenceHeure, "seq-digitale": pageSequenceDigitale, "ens-suivi": pageEnsSuivi, "ens-etoiles": function () { return pageEnsEtoiles("calcul"); }, "ens-etoiles-grammaire": function () { return pageEnsEtoiles("grammaire"); }, "ens-corriges": pageEnsCorriges, "ens-etoiles-fiches": function () { return pageEnsFichesEtoiles(false); }, "ens-voix": pageEnsVoix, "ens-etoiles-fiches-tout": function () { return pageEnsFichesEtoiles(true); }, "ens-corriges-grammaire": pageEnsCorrigesGram, "ens-sequences": pageEnsSequences, "ens-formation": pageEnsFormation, "fiche-digitale": ficheDigitale, "seq-diagrammes": pageSequenceDiagrammes, "lecon-diagrammes": pageLeconDiagrammes, "fiche-diagrammes": ficheDiagrammes, "fiche-masses": ficheMasses, "fiche-verbe": ficheVerbe, "fiche-division": ficheDivision, "fiche-monnaie": ficheMonnaie, "lecon-heure": function () { return pageLeconHeure(true); }, "maquette-retiens": function () { return pageLeconHeure(true); }, "fiche-heure": ficheHeure, "exos-heure": function () { return pageExos("heure"); }, "lecon-digitale": pageLeconDigitale, "lecon-division": pageLeconDivision, "lecon-monnaie": pageLeconMonnaie, "lecon-masses": pageLeconMasses, "exos-verbe": function () { return pageExos("verbe"); }, "exos-mots": function () { return pageExos("mots"); },
@@ -6033,6 +6158,7 @@
   });
   ROUTES["seq-irish"] = function () { return pageChanson("irish"); };
   ROUTES["banque-mots"] = function () { return pageBanqueMots("classe"); };
+  ROUTES["adapter-texte"] = pageAdapter;
   ROUTES["banque-mots-avant"] = function () { return pageBanqueMots("avant"); };
   ROUTES["ens-reserve-mots"] = function () { return pageBanqueMots("reserve"); };
   /* carte de mot retournée au clavier (Entrée ou espace) */
@@ -6097,6 +6223,7 @@
     else if (a === "bm-def") BM.ouverts[el.dataset.v] = !BM.ouverts[el.dataset.v];
     else if (a === "bm-voir") { BM.theme = ""; BM.nature = ""; if ((BM.vue || "colonnes") === "fiches") { BM.cherche = el.dataset.v; BM.ouverts[el.dataset.v] = true; } else { BM.cherche = ""; BM.choisi = el.dataset.v; } window.scrollTo(0, 0); }
     else if (a === "bm-defs") { BM.ouverts = {}; if (el.dataset.v === "1") (window.COCO_LEXIQUE || { mots: [] }).mots.forEach(function (w) { BM.ouverts[w.mot] = true; }); }
+    else if (/^ad-/.test(a)) actionAD(a, el);
     else if (/^lx-/.test(a)) actionLX(a, el);
     else if (/^so-/.test(a)) { if (actionSo(a, el) === false) return; }
     else if (/^et-/.test(a)) actionEtoiles(a, el);

@@ -5,8 +5,12 @@
 window.COCO_CONTENU = {
   matieres: [
     { id: "francais", classe: "m-francais", perso: "leo", nom: { fr: "Français", en: "French" },
-      sous: { fr: "Grammaire · Orthographe · Lexique", en: "Grammar · Spelling · Vocabulary" },
+      sous: { fr: "Lecture · Grammaire · Orthographe · Lexique", en: "Reading · Grammar · Spelling · Vocabulary" },
       domaines: [
+        /* Lecture : outil « Adapter un texte » pour les élèves dys (D-151) */
+        { nom: { fr: "Lecture", en: "Reading" }, sequences: [
+          [{ fr: "Adapter un texte", en: "Adapting a text" }, "demo", "#adapter-texte"]
+        ] },
         { nom: { fr: "Grammaire et conjugaison", en: "Grammar" }, sequences: [
           ["La phrase, la ponctuation et les types de phrases"], ["Les formes de phrases"], ["Les temps"],
           ["Le verbe", "demo", "verbe"], ["L'infinitif du verbe"], ["La fonction sujet et les pronoms personnels"],
